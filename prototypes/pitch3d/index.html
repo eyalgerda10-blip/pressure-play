@@ -43,6 +43,12 @@ button{font:700 16px/1 Assistant,sans-serif;min-height:44px;padding:0 16px;borde
 button.main{background:var(--marker);color:var(--on);border:0;font:400 18px/1 "Secular One",sans-serif}
 button[aria-pressed=true]{border:2px solid var(--marker);color:var(--marker)}
 button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+#rotate{position:fixed;inset:0;z-index:5;background:var(--board);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+#rotate[hidden]{display:none}
+#rotate svg{width:190px;height:190px}
+#rotate .phone{transform-origin:60px 60px;animation:turn 2.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes turn{0%,18%{transform:rotate(0)}55%,88%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#rotate .phone{animation:none;transform:rotate(-90deg)}}
 @media (max-height:360px),(max-width:360px){h1{font-size:22px}h2{font-size:19px}p{font-size:14px}.panel{gap:7px}.stats b{font-size:21px}button{padding:0 12px;font-size:15px}}
 </style>
 </head>
@@ -77,6 +83,19 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
     </div>
   </section>
 </div>
+<section id="rotate" hidden>
+  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+    <g class="phone">
+      <rect x="35" y="14" width="50" height="92" rx="8" fill="#173A2C" stroke="#F2EFE6" stroke-width="3"/>
+      <path d="M53 21h14" stroke="#F2EFE6" stroke-width="3" stroke-linecap="round"/>
+      <g stroke="#F2EFE6" stroke-width="1.5" opacity=".6"><path d="M41 60h38"/><circle cx="60" cy="60" r="9"/></g>
+      <circle cx="60" cy="60" r="3.5" fill="#FFD23F"/>
+    </g>
+  </svg>
+  <h1>תסובב את הטלפון</h1>
+  <p>על המגרש משחקים לרוחב.</p>
+  <button class="main" id="turned">סובבתי</button>
+</section>
 <script type="module" src="main.js"></script>
 </body>
 </html>

@@ -75,6 +75,12 @@ function layout() {
   g.rotateX(-Math.PI / 2); cone.geometry.dispose(); cone.geometry = g;
 }
 addEventListener('resize', layout);
+
+// מסך פתיחה: מבקש לסובב. נעלם לבד כשהמסך מסתובב, או בכפתור אם סיבוב המסך נעול
+const rotate = $('rotate');
+const needTurn = () => { if (!turned) rotate.hidden = true; };
+addEventListener('resize', needTurn);
+$('turned').onclick = () => { rotate.hidden = true; };
 const toStage = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 
 /* ---------- קול ---------- */
@@ -360,9 +366,9 @@ gl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const [x, y] = toStage(e), now = performance.now(), dx = x - drag.x, k = 3.8 / Math.min(SW, 900);
   drag.far = Math.max(drag.far, Math.hypot(x - drag.x0, y - drag.y0));
-  if (mode === 'live') {
-    yaw += dx * k; pitch = Math.max(-.7, Math.min(.25, pitch - (y - drag.y) * .002));
-    vel = vel * .6 + dx * k / Math.max(.008, (now - drag.last) / 1000) * .4;
+  if (mode === 'live') {               // התמונה הולכת עם האצבע (בקשה של אייל אחרי ניסיון באייפון)
+    yaw -= dx * k; pitch = Math.max(-.7, Math.min(.25, pitch + (y - drag.y) * .002));
+    vel = vel * .6 - dx * k / Math.max(.008, (now - drag.last) / 1000) * .4;
   }
   drag.x = x; drag.y = y; drag.last = now;
 });
@@ -387,7 +393,7 @@ $('solve').onclick = () => { $('rTitle').textContent = 'הפתרון: ' + name(r
 
 /* ---------- טעינה ---------- */
 async function load() {
-  layout();
+  layout(); rotate.hidden = !turned;
   const id = (new URLSearchParams(location.search).get('s') || 'cb-01').replace(/[^\w-]/g, '');
   const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); };
   const [a, b] = await Promise.all([get(`../../content/scenarios/${id}.json`), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
