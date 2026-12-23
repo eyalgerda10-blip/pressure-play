@@ -1,0 +1,97 @@
+// לוגיקה בלי תצוגה: מיקומים לאורך זמן. x,y מנורמלים 0..1 כמו בקבצי התרחישים.
+export const W = 68, L = 105;
+export const meters = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * L);
+
+export function at(track, t) {
+  if (t <= track[0][0]) return [track[0][1], track[0][2]];
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1], b = track[i];
+    if (t <= b[0]) {
+      const k = (t - a[0]) / (b[0] - a[0] || 1);
+      return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+  }
+  const e = track[track.length - 1];
+  return [e[1], e[2]];
+}
+
+export class Play {
+  constructor(sc) {
+    this.sc = sc;
+    this.T = sc.freezeAtMs;
+    this.ents = Object.fromEntries(sc.entities.map(e => [e.id, e]));
+    this.home = sc.entities.filter(e => e.team === 'home' || e.team === 'gk').map(e => e.id);
+    this.away = sc.entities.filter(e => e.team === 'away').map(e => e.id);
+    // הלוחץ: היריב שלוקח את הכדור אם לא מחליטים; אם לא הוגדר, הקרוב ביותר.
+    const me = at(this.ents.me.track, this.T);
+    const tr = sc.timeoutOutcome?.tracks || {};
+    const near = ids => [...ids].sort((a, b) => meters(at(this.ents[a].track, this.T), me) - meters(at(this.ents[b].track, this.T), me))[0];
+    this.presser = near(this.away.filter(id => tr[id])) || near(this.away);
+    const from = at(this.ents[this.presser].track, this.T);
+    this.pressTo = tr[this.presser]?.[1] ? tr[this.presser][1].slice(1) : [me[0], me[1] - .01];
+    this.pressMs = Math.min(2600, Math.max(1100, meters(from, this.pressTo) / 5.2 * 1000));
+  }
+  // לפני החלטה: t במילישניות מתחילת התרחיש, ממשיך גם אחרי רגע העצירה
+  live(id, t) {
+    const e = this.ents[id], p = at(e.track, t);
+    if (t <= this.T || id === 'ball') return p;
+    const dt = t - this.T;
+    if (id === this.presser) {
+      const k = Math.min(1, dt / this.pressMs);
+      return [p[0] + (this.pressTo[0] - p[0]) * k, p[1] + (this.pressTo[1] - p[1]) * k];
+    }
+    if (id === 'me') return p;
+    const q = at(e.track, this.T - 100), glide = 5 * (1 - Math.exp(-dt / 500));
+    return [p[0] + (p[0] - q[0]) * glide, p[1] + (p[1] - q[1]) * glide];
+  }
+  // אחרי החלטה: d = רגע ההחלטה, s = זמן מאז. מתחיל מהמקום שבו השחקן באמת היה.
+  after(id, d, s, outcome, isTimeout) {
+    const base = this.live(id, d), tr = outcome.tracks[id];
+    if (!tr) return this.live(id, id === this.presser ? d : d + s);
+    const skip = isTimeout ? (outcome.tracks[this.presser]?.[1]?.[0] || 0) : 0;
+    const p = at(tr, s + skip), z = at(tr, skip), k = Math.max(0, 1 - s / 500);
+    return [p[0] + (base[0] - z[0]) * k, p[1] + (base[1] - z[1]) * k];
+  }
+}
+
+export const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// 0 = לכיוון השער של היריב, חיובי = ימינה
+export const bearing = (from, to) => Math.atan2((to[0] - from[0]) * W, -(to[1] - from[1]) * L);
+
+// מבט = הראש יצא מאזור הכדור (מעל 50 מעלות) וחזר או המשיך; סופרים כניסות בלבד
+export class Scan {
+  constructor() { this.count = 0; this.away = false; this.seen = {}; }
+  tick(yaw, me, ball, others, halfFov, dt) {
+    const off = Math.abs(angleDiff(yaw, bearing(me, ball)));
+    if (!this.away && off > .87) { this.away = true; this.count++; }
+    else if (this.away && off < .6) this.away = false;
+    for (const [id, p] of others)
+      if (Math.abs(angleDiff(yaw, bearing(me, p))) < halfFov * .92) this.seen[id] = (this.seen[id] || 0) + dt;
+  }
+  saw(id) { return (this.seen[id] || 0) >= 120; }
+}
+
+// מסירה לשחקן שאין לו תשובה כתובה בתרחיש: מחשבים אם מישהו מיירט, ואם מי שקיבל נמצא בלחץ.
+// זה חישוב פיזי בלבד, לא תוכן שהפאנל אישר, ולכן אף פעם לא "הכי טוב".
+export function passOutcome(play, target, d) {
+  const me = play.live('me', d), to = play.live(target, d), D = meters(me, to), lofted = D > 30;
+  const v = lofted ? 19 : 16, arrive = D / v, dx = (to[0] - me[0]) * W / D, dy = (to[1] - me[1]) * L / D;
+  let cut = null, near = null;
+  for (const id of play.away) {
+    const p = play.live(id, d), px = (p[0] - me[0]) * W, py = (p[1] - me[1]) * L;
+    const s = px * dx + py * dy, h = Math.abs(px * dy - py * dx);
+    if (!lofted && s > 1 && s < D && h < .9 + Math.max(0, s / v - .3) * 5 && (!cut || s < cut.s)) cut = { id, s };
+    const gap = meters(p, to) - Math.max(0, arrive - .4) * 5;
+    if (!near || gap < near.gap) near = { id, gap };
+  }
+  if (lofted && near.gap < 0) cut = { id: near.id, s: D };
+  const ms = x => Math.round(x * 1000), lerp = k => [me[0] + (to[0] - me[0]) * k, me[1] + (to[1] - me[1]) * k];
+  if (cut) {
+    const t = ms(cut.s / v), q = lerp(cut.s / D), on = [q[0], q[1] + 5 / L];
+    return { kind: 'bad', state: 'cut', durationMs: t + 900, tracks: { ball: [[0, ...me], [t, ...q], [t + 900, ...on]], [cut.id]: [[0, ...play.live(cut.id, d)], [t, ...q], [t + 900, ...on]] } };
+  }
+  const t = ms(arrive), tight = near.gap < 3.5, p = play.live(near.id, d);
+  const tracks = { ball: [[0, ...me], [t, ...to]], [target]: [[0, ...to]] };
+  if (tight) { const k = Math.max(0, 1 - 1.4 / Math.max(1.4, meters(p, to))); tracks[near.id] = [[0, ...p], [t + 300, p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k]]; }
+  return { kind: tight ? 'bad' : 'neutral', state: tight ? 'tight' : 'free', durationMs: t + 700, tracks };
+}

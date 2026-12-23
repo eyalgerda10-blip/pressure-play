@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1D4535">
+<link rel="icon" href="data:,">
+<title>Pressure · על המגרש</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{--board:#1D4535;--dark:#173A2C;--chalk:#F2EFE6;--muted:#C5CFC3;--marker:#FFD23F;--on:#1D2A12;--red:#E4573D}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--dark);color:var(--chalk);font:600 16px/1.4 Assistant,sans-serif;overscroll-behavior:none}
+#stage{position:fixed;left:0;top:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;transform-origin:0 0}
+canvas{position:absolute;inset:0;display:block}
+#press{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 24px var(--red)}
+#tags,#hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:13px;line-height:1;padding:4px 7px;border-radius:4px;background:rgba(23,58,44,.88);color:var(--chalk);will-change:transform}
+.tag.me,.tag.good{background:var(--marker);color:var(--on)}
+.tag.miss{background:var(--red);color:#fff}
+#msg{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:400 22px/1.2 "Secular One",sans-serif;padding:8px 16px;border-radius:4px;background:rgba(23,58,44,.9);text-align:center;max-width:80%;transition:opacity .15s}
+#msg:empty{opacity:0}
+#msg.good{background:var(--marker);color:var(--on)}
+#msg.bad{background:var(--red);color:#fff}
+.shout{position:absolute;top:42%;font:400 30px/1 "Secular One",sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.shout.l{left:max(20px,env(safe-area-inset-left))}.shout.r{right:max(20px,env(safe-area-inset-right))}
+.shout.c{left:50%;transform:translateX(-50%)}
+.panel{position:absolute;background:var(--board);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.panel[hidden]{display:none}
+#start{top:0;bottom:0;right:0;width:min(400px,54%);padding:18px max(22px,env(safe-area-inset-right)) 18px 22px}
+#result{top:0;bottom:0;right:0;width:42%;max-width:420px;padding:14px max(18px,env(safe-area-inset-right)) 14px 18px;gap:9px}
+h1,h2{font:400 26px/1.15 "Secular One",sans-serif;margin:0;text-wrap:balance}
+h2{font-size:22px}
+p{margin:0;font-size:16px;color:var(--chalk);max-width:44ch}
+.stats{display:flex;gap:18px}
+.stats b{display:block;font:400 25px/1.1 "Secular One",sans-serif;color:var(--marker)}
+.stats span{font-size:13px;color:var(--muted)}
+#seen{font-size:14px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:700 16px/1 Assistant,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px dashed rgba(242,239,230,.55);background:none;color:var(--chalk);cursor:pointer;touch-action:manipulation}
+button.main{background:var(--marker);color:var(--on);border:0;font:400 18px/1 "Secular One",sans-serif}
+button[aria-pressed=true]{border:2px solid var(--marker);color:var(--marker)}
+button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+@media (max-height:360px),(max-width:360px){h1{font-size:22px}h2{font-size:19px}p{font-size:14px}.panel{gap:7px}.stats b{font-size:21px}button{padding:0 12px;font-size:15px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="press"></div>
+  <div id="tags"></div>
+  <div id="hud"><div id="msg" role="status"></div></div>
+  <section class="panel" id="start">
+    <h1 id="title">טוען…</h1>
+    <p id="intro"></p>
+    <p id="how">מחליקים אצבע כדי לסובב את הראש. נוגעים בכל חבר כדי למסור לו, גם לפני שהכדור מגיע.</p>
+    <div class="row" role="group" aria-label="קצב">
+      <button id="calm" aria-pressed="true">קצב רגוע</button>
+      <button id="real" aria-pressed="false">קצב משחק</button>
+    </div>
+    <button class="main" id="go" disabled>למגרש</button>
+  </section>
+  <section class="panel" id="result" hidden>
+    <h2 id="rTitle"></h2>
+    <p id="why"></p>
+    <div class="stats">
+      <div><b id="sTime"></b><span>זמן החלטה</span></div>
+      <div><b id="sScan"></b><span>מבטים מסביב</span></div>
+    </div>
+    <p id="seen"></p>
+    <div class="row">
+      <button class="main" id="again">עוד פעם</button>
+      <button id="solve">הפתרון</button>
+      <button id="replay">שידור חוזר</button>
+    </div>
+  </section>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
