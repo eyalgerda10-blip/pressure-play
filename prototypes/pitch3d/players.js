@@ -120,7 +120,10 @@ export class Player {
     b.parent.getWorldQuaternion(Q1); Q2.setFromAxisAngle(axis, angle);
     b.quaternion.premultiply(Q1.clone().invert().multiply(Q2).multiply(Q1)); b.updateMatrixWorld(true);
   }
-  dispose() { this.g.removeFromParent(); }
+  dispose() {
+    this.g.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.rig);
+    this.rig.traverse(o => { if (o.isSkinnedMesh) { o.material.dispose(); o.skeleton.dispose(); } });
+  }
 }
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 

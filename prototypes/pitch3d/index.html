@@ -38,6 +38,13 @@ p{margin:0;font-size:16px;color:var(--chalk);max-width:44ch}
 .stats b{display:block;font:400 25px/1.1 "Secular One",sans-serif;color:var(--marker)}
 .stats span{font-size:13px;color:var(--muted)}
 #seen{font-size:14px;color:var(--muted)}
+#start{gap:10px}
+#start p{min-height:4.2em}
+#start [hidden],#result [hidden]{display:none}
+#seen:empty{display:none}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.games button{padding:0 6px}
+#start .row button{flex:1}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 button{font:700 16px/1 Assistant,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px dashed rgba(242,239,230,.55);background:none;color:var(--chalk);cursor:pointer;touch-action:manipulation}
 button.main{background:var(--marker);color:var(--on);border:0;font:400 18px/1 "Secular One",sans-serif}
@@ -49,7 +56,7 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 #rotate .phone{transform-origin:60px 60px;animation:turn 2.6s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes turn{0%,18%{transform:rotate(0)}55%,88%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#rotate .phone{animation:none;transform:rotate(-90deg)}}
-@media (max-height:360px),(max-width:360px){h1{font-size:22px}h2{font-size:19px}p{font-size:14px}.panel{gap:7px}.stats b{font-size:21px}button{padding:0 12px;font-size:15px}}
+@media (max-height:360px),(max-width:360px){h1{font-size:22px}h2{font-size:19px}p{font-size:14px}.panel,#start{gap:7px}.stats b{font-size:21px}button{padding:0 12px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -60,8 +67,13 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   <div id="hud"><div id="msg" role="status"></div></div>
   <section class="panel" id="start">
     <h1 id="title">טוען…</h1>
-    <p id="intro"></p>
-    <p id="how">מחליקים אצבע כדי לסובב את הראש. נוגעים בכל חבר כדי למסור לו, גם לפני שהכדור מגיע.</p>
+    <div class="games" role="group" aria-label="מצב">
+      <button data-game="pass" aria-pressed="true"></button>
+      <button data-game="first" aria-pressed="false"></button>
+      <button data-game="memory" aria-pressed="false"></button>
+      <button data-game="mark" aria-pressed="false"></button>
+    </div>
+    <p id="how"></p>
     <div class="row" role="group" aria-label="קצב">
       <button id="calm" aria-pressed="true">קצב רגוע</button>
       <button id="real" aria-pressed="false">קצב משחק</button>
@@ -72,14 +84,15 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
     <h2 id="rTitle"></h2>
     <p id="why"></p>
     <div class="stats">
-      <div><b id="sTime"></b><span>זמן החלטה</span></div>
-      <div><b id="sScan"></b><span>מבטים מסביב</span></div>
+      <div><b id="sTime"></b><span id="sTimeL">זמן החלטה</span></div>
+      <div><b id="sScan"></b><span id="sScanL">מבטים מסביב</span></div>
     </div>
     <p id="seen"></p>
     <div class="row">
       <button class="main" id="again">עוד פעם</button>
       <button id="solve">הפתרון</button>
       <button id="replay">שידור חוזר</button>
+      <button id="menu">מצבים</button>
     </div>
   </section>
 </div>

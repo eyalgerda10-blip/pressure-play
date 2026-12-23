@@ -22,6 +22,9 @@ export class Play {
     this.ents = Object.fromEntries(sc.entities.map(e => [e.id, e]));
     this.home = sc.entities.filter(e => e.team === 'home' || e.team === 'gk').map(e => e.id);
     this.away = sc.entities.filter(e => e.team === 'away').map(e => e.id);
+    // "על מי לשמור": אין מי שלוחץ עליך, כולם ממשיכים לרוץ והזמן קבוע
+    this.marking = sc.type === 'marking';
+    if (this.marking) { this.presser = null; this.pressMs = 2600; return; }
     // הלוחץ: היריב שלוקח את הכדור אם לא מחליטים; אם לא הוגדר, הקרוב ביותר.
     const me = at(this.ents.me.track, this.T);
     const tr = sc.timeoutOutcome?.tracks || {};
@@ -34,7 +37,7 @@ export class Play {
   // לפני החלטה: t במילישניות מתחילת התרחיש, ממשיך גם אחרי רגע העצירה
   live(id, t) {
     const e = this.ents[id], p = at(e.track, t);
-    if (t <= this.T || id === 'ball') return p;
+    if (t <= this.T || (id === 'ball' && !this.marking)) return p;
     const dt = t - this.T;
     if (id === this.presser) {
       const k = Math.min(1, dt / this.pressMs);
@@ -94,4 +97,25 @@ export function passOutcome(play, target, d) {
   const tracks = { ball: [[0, ...me], [t, ...to]], [target]: [[0, ...to]] };
   if (tight) { const k = Math.max(0, 1 - 1.4 / Math.max(1.4, meters(p, to))); tracks[near.id] = [[0, ...p], [t + 300, p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k]]; }
   return { kind: tight ? 'bad' : 'neutral', state: tight ? 'tight' : 'free', durationMs: t + 700, tracks };
+}
+
+// אותו תרחיש בצד ההפוך, כולל הטקסטים
+const LR = { 'ימני': 'שמאלי', 'שמאלי': 'ימני', 'ימינה': 'שמאלה', 'שמאלה': 'ימינה', 'ימין': 'שמאל', 'שמאל': 'ימין' };
+export const swapLR = s => String(s).replace(/(^|[\s(\u05BE"'\u05F4])([הלבמו]?)(ימני|שמאלי|ימינה|שמאלה|ימין|שמאל)(?=[\s.,:;!?)\u05BE"'\u05F4]|$)/g, (_, a, pre, w) => a + pre + LR[w]);
+export function mirror(sc) {
+  const m = structuredClone(sc), flip = tr => tr.forEach(p => { p[1] = 1 - p[1]; });
+  const all = o => Object.values(o?.tracks || {}).forEach(flip);
+  m.entities.forEach(e => flip(e.track)); m.options.forEach(o => all(o.outcome)); all(m.timeoutOutcome);
+  m.mirrored = true; return m;
+}
+
+// "תמונה בראש": על מי שואלים. שני חברים בכיוונים שונים, והיריב הכי קרוב אם ברור מי זה.
+export function memoryTargets(play, names, rnd = Math.random) {
+  const me = play.live('me', play.T), pos = id => play.live(id, play.T), dir = id => bearing(me, pos(id));
+  const mates = play.home.filter(id => names[id] && id !== 'gk').map(id => [rnd(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const near = [...play.away].sort((a, b) => meters(pos(a), me) - meters(pos(b), me));
+  const clear = near.length > 1 && meters(pos(near[1]), me) - meters(pos(near[0]), me) > 1.5;
+  const need = clear ? 2 : 3, out = [];
+  for (const gap of [.6, .3, 0]) for (const id of mates) if (out.length < need && !out.includes(id) && [...out, ...(clear ? [near[0]] : [])].every(o => Math.abs(angleDiff(dir(id), dir(o))) >= gap)) out.push(id);
+  return clear ? [...out, near[0]] : out;
 }
