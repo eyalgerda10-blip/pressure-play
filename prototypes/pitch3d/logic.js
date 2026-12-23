@@ -119,3 +119,28 @@ export function memoryTargets(play, names, rnd = Math.random) {
   for (const gap of [.6, .3, 0]) for (const id of mates) if (out.length < need && !out.includes(id) && [...out, ...(clear ? [near[0]] : [])].every(o => Math.abs(angleDiff(dir(id), dir(o))) >= gap)) out.push(id);
   return clear ? [...out, near[0]] : out;
 }
+
+// בעיטות לשער: הכדור הולך לפינה הרחוקה ונכנס לרשת, במקום לעבור דרך השוער. מחזיר מתי נבעט ולאן.
+export function aimShot(out) {
+  const tr = out?.tracks?.ball, e = tr?.at(-1), a = tr?.at(-2);
+  if (!a || e[2] < .985 || Math.abs(e[1] - .5) > .06 || a[2] > .985) return null;
+  if (!out.shot) { if (Math.abs(e[1] - .5) < .045) e[1] = .5 + (a[1] > .5 ? -1 : 1) * .041; e[2] = 1.013; out.shot = { from: a[0], to: e[0], dir: Math.sign(e[1] - .5) }; }
+  return out.shot;
+}
+// מה השחקנים עושים עם הכדור אחרי ההחלטה: מי עוצר, מי בועט ומי מתקל, ומתי
+export function ballEvents(play, d, out, isTimeout) {
+  const tr = out.tracks.ball || [], skip = isTimeout ? (out.tracks[play.presser]?.[1]?.[0] || 0) : 0, ids = [...play.home, ...play.away], ev = [];
+  const who = tr.map(([ms, x, y]) => {           // מי הכי קרוב לכדור בכל נקודה
+    const near = ids.map(id => [meters(play.after(id, d, Math.max(0, ms - skip), out, isTimeout), [x, y]), id]).sort((a, b) => a[0] - b[0])[0];
+    return y < .985 && near?.[0] < 2.6 ? near[1] : null;
+  });
+  for (let i = 1; i < tr.length; i++) {
+    const id = who[i], s = Math.max(0, tr[i][0] - skip), n = tr[i + 1], last = ev.at(-1); if (!id) continue;
+    const far = n ? meters(tr[i].slice(1), n.slice(1)) : 0;
+    if (far > 9 && who[i + 1] !== id) { ev.push({ at: Math.max(0, s - 130), id, do: 'kick' }); continue; }
+    if (last?.id === id) continue;               // ממשיך לרוץ עם הכדור
+    const v = meters(play.after(id, d, Math.max(0, s - 300), out, isTimeout), play.after(id, d, s, out, isTimeout)) / .3;
+    ev.push({ at: Math.max(0, s - 200), id, do: play.away.includes(id) && v > 3.2 && far < 3 ? 'tackle' : 'trap' });
+  }
+  return ev;
+}
