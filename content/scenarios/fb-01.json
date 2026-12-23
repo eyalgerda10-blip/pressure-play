@@ -520,6 +520,297 @@
       ]
     }
   },
+  "followUp": {
+    "captionKey": "fb-01.f.twist",
+    "twistMs": 1500,
+    "decisionWindowMs": 5000,
+    "principle": "pressLeaves",
+    "tracks": {
+      "ww": [
+        [
+          0,
+          0.775,
+          0.715
+        ],
+        [
+          1000,
+          0.895,
+          0.685
+        ]
+      ],
+      "dm": [
+        [
+          0,
+          0.6,
+          0.67
+        ],
+        [
+          1000,
+          0.7,
+          0.67
+        ]
+      ],
+      "sa": [
+        [
+          0,
+          0.55,
+          0.74
+        ],
+        [
+          1000,
+          0.66,
+          0.77
+        ]
+      ]
+    },
+    "options": [
+      {
+        "id": "dm",
+        "target": "dm",
+        "labelKey": "fb-01.f.opt.dm",
+        "explainKey": "fb-01.f.why.dm",
+        "outcome": {
+          "kind": "good",
+          "captionKey": "fb-01.f.out.dm",
+          "durationMs": 1600,
+          "tracks": {
+            "ball": [
+              [
+                0,
+                0.86,
+                0.735
+              ],
+              [
+                500,
+                0.7,
+                0.665
+              ],
+              [
+                1600,
+                0.68,
+                0.54
+              ]
+            ],
+            "dm": [
+              [
+                0,
+                0.7,
+                0.67
+              ],
+              [
+                500,
+                0.7,
+                0.67
+              ],
+              [
+                1600,
+                0.68,
+                0.55
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "rw",
+        "target": "rw",
+        "labelKey": "fb-01.f.opt.rw",
+        "explainKey": "fb-01.f.why.rw",
+        "outcome": {
+          "kind": "bad",
+          "captionKey": "fb-01.f.out.rw",
+          "durationMs": 1500,
+          "tracks": {
+            "ball": [
+              [
+                0,
+                0.86,
+                0.735
+              ],
+              [
+                300,
+                0.89,
+                0.69
+              ],
+              [
+                1500,
+                0.8,
+                0.84
+              ]
+            ],
+            "ww": [
+              [
+                0,
+                0.895,
+                0.685
+              ],
+              [
+                300,
+                0.89,
+                0.69
+              ],
+              [
+                1500,
+                0.8,
+                0.83
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "cb",
+        "target": "cbR",
+        "labelKey": "fb-01.f.opt.cb",
+        "explainKey": "fb-01.f.why.cb",
+        "outcome": {
+          "kind": "bad",
+          "captionKey": "fb-01.f.out.cb",
+          "durationMs": 1500,
+          "tracks": {
+            "ball": [
+              [
+                0,
+                0.86,
+                0.735
+              ],
+              [
+                700,
+                0.665,
+                0.805
+              ],
+              [
+                1500,
+                0.58,
+                0.93
+              ]
+            ],
+            "sa": [
+              [
+                0,
+                0.66,
+                0.77
+              ],
+              [
+                700,
+                0.665,
+                0.805
+              ],
+              [
+                1500,
+                0.58,
+                0.92
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "carry",
+        "target": {
+          "x": 0.79,
+          "y": 0.71
+        },
+        "labelKey": "fb-01.f.opt.carry",
+        "explainKey": "fb-01.f.why.carry",
+        "outcome": {
+          "kind": "bad",
+          "captionKey": "fb-01.f.out.carry",
+          "durationMs": 1600,
+          "tracks": {
+            "me": [
+              [
+                0,
+                0.87,
+                0.74
+              ],
+              [
+                1000,
+                0.79,
+                0.71
+              ]
+            ],
+            "ball": [
+              [
+                0,
+                0.86,
+                0.735
+              ],
+              [
+                1000,
+                0.78,
+                0.705
+              ],
+              [
+                1600,
+                0.7,
+                0.8
+              ]
+            ],
+            "ma": [
+              [
+                0,
+                0.62,
+                0.63
+              ],
+              [
+                1000,
+                0.77,
+                0.695
+              ],
+              [
+                1600,
+                0.7,
+                0.79
+              ]
+            ]
+          }
+        }
+      }
+    ],
+    "correctOptionId": "dm",
+    "timeoutOutcome": {
+      "kind": "bad",
+      "captionKey": "fb-01.f.out.timeout",
+      "durationMs": 1500,
+      "tracks": {
+        "ww": [
+          [
+            0,
+            0.895,
+            0.685
+          ],
+          [
+            700,
+            0.875,
+            0.73
+          ],
+          [
+            1500,
+            0.8,
+            0.85
+          ]
+        ],
+        "ball": [
+          [
+            0,
+            0.86,
+            0.735
+          ],
+          [
+            700,
+            0.865,
+            0.74
+          ],
+          [
+            1500,
+            0.8,
+            0.86
+          ]
+        ]
+      }
+    }
+  },
   "approvedBy": null,
   "approvedAt": null
 }

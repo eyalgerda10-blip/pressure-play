@@ -233,6 +233,21 @@ canvas{display:block;width:100%}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 
 /* סיכום */
+.prin{border-inline-start:4px solid var(--marker);padding:2px 12px;margin:12px 0 4px}
+.prin .k{font-size:13px;font-weight:700;color:var(--marker)}
+.prin .v{font-size:18px;font-weight:700;line-height:1.35}
+#pTitle{font-size:20px}
+#pTitle.ask{font-size:17px;line-height:1.25;color:var(--marker)}
+#pTitle.ask.long{font-size:15px}
+.step{font-size:15px;font-weight:700;color:var(--marker);margin:0 0 2px}
+
+/* משימה למגרש */
+.field-card{margin-top:14px;border:2px solid var(--marker);border-radius:4px;background:var(--board-2);padding:14px 16px}
+.field-card .k{font-size:13px;font-weight:700;color:var(--marker)}
+.field-card .v{font-family:"Secular One",sans-serif;font-size:21px;line-height:1.3;margin:2px 0 4px}
+.field-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.field-ans button{min-height:48px;border:var(--dash);border-radius:4px;background:var(--board-dark);font-size:16px;font-weight:700;padding:4px}
+
 .big-stat{font-family:"Secular One",sans-serif;font-size:64px;line-height:1;color:var(--marker);margin:18px 0 4px;font-variant-numeric:tabular-nums}
 .cmp{display:flex;gap:10px;margin-top:14px}
 .cmp .tile{flex:1}
@@ -348,6 +363,7 @@ canvas{display:block;width:100%}
         <span id="badgeNum">0</span>
       </div>
     </div>
+    <div class="field-card" id="hField" hidden style="margin-bottom:14px"></div>
     <div class="daily">
       <div class="daily-in">
         <div>
@@ -437,7 +453,7 @@ canvas{display:block;width:100%}
   <!-- ============ תרחיש ============ -->
   <section id="s-play" hidden>
     <div class="top">
-      <span class="display" id="pTitle" style="font-size:20px"></span>
+      <span class="display" id="pTitle" aria-live="polite"></span>
       <button class="x" id="closeBtn" aria-label="יציאה">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -519,6 +535,7 @@ canvas{display:block;width:100%}
     <div class="big-stat" id="suBig"></div>
     <p class="muted" id="suBigL"></p>
     <div class="cmp" id="suCmp"></div>
+    <div class="field-card" id="suField" hidden></div>
     <div class="card section-gap"><h3 id="suListH" style="margin-bottom:6px"></h3><ul class="res-list" id="suList"></ul></div>
     <div class="card coach"><div class="k" id="suCoachK"></div><div id="suCoach" style="font-size:18px;font-weight:600"></div></div>
     <button class="primary" id="suBtn"></button>
@@ -555,10 +572,12 @@ canvas{display:block;width:100%}
 <!-- חלון תוצאה -->
 <div class="sheet-wrap" id="sheetWrap" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+    <p class="step" id="rStep" hidden></p>
     <h2 id="rTitle"></h2>
     <div class="stat" id="rTime"></div>
     <p class="muted" id="rScans"></p>
     <p id="rWhy"></p>
+    <div class="prin" id="rPrin" hidden><div class="k" id="rPrinK"></div><div class="v" id="rPrinV"></div></div>
     <button class="primary" id="nextBtn"></button>
     <button class="secondary" id="solBtn"></button>
     <button class="disagree" id="disBtn" aria-pressed="false" hidden></button>
@@ -604,6 +623,7 @@ function today(){ return dayKey(); }
 function yesterday(){ return dayKey(daysAgo(1)); }
 
 // ---------- טעינה ----------
+var principles = {};   // תרחיש -> עיקרון (content/scenarios/principles.json)
 var index = [], queue = [], sc = null, sessionTotal = 0, session = null;
 
 function getJSON(path){
@@ -614,8 +634,8 @@ function getJSON(path){
 }
 
 function boot(){
-  Promise.all([getJSON("i18n/he.json"), getJSON("scenarios/index.json")]).then(function(res){
-    T = res[0]; index = res[1].scenarios;
+  Promise.all([getJSON("i18n/he.json"), getJSON("scenarios/index.json"), getJSON("scenarios/principles.json").catch(function(){ return {}; })]).then(function(res){
+    T = res[0]; index = res[1].scenarios; principles = res[2];
     profile = store.get("profile", null);
     settings = store.get("settings", {fog:false, sound:true, secs:5});
     staticTexts();
@@ -799,6 +819,7 @@ function renderHome(){
   el("playedL").textContent = t("home.played");
   el("coachK").textContent = t("coach.k");
   el("coachText").textContent = coachLine();
+  renderHomeField();
   renderModes();
   renderPanelCard();
 }
@@ -832,6 +853,56 @@ function coachLine(){
   return t("home.coachHello");
 }
 
+// ---------- משימה למגרש: אחת אחרי האימון היומי, ולמחרת שואלים עליה ----------
+var FIELD = ["scan","oneTouch","pressLeaves","farSide","center","space","support","danger","cover","steer","noTurn","first"];
+function assignField(){
+  var cur = store.get("field", null);
+  if (cur && (!cur.done || cur.day === today())) return cur;      // משימה פתוחה נשארת עד שעונים עליה
+  var log = store.get("fieldLog", []), recent = log.slice(-3).map(function(x){ return x.key; });
+  var missed = [];
+  (session ? session.results : []).forEach(function(r){
+    if (!r.ok) missed.push(principles[r.id]);
+    if (r.follow && !r.follow.ok) missed.push(r.follow.principle);
+  });
+  function fresh(k){ return FIELD.indexOf(k) >= 0 && recent.indexOf(k) < 0; }
+  var key = missed.filter(fresh)[0] || FIELD.filter(fresh)[0];
+  cur = {key:key, day:today(), done:false};
+  store.set("field", cur);
+  return cur;
+}
+function fieldCard(box, cur, sub){
+  box.innerHTML = ""; box.hidden = false;
+  box.appendChild(h("div", "k", t("fd.k")));
+  box.appendChild(h("div", "v", t("field." + cur.key)));
+  var m = h("div", "muted", sub); m.setAttribute("aria-live", "polite"); box.appendChild(m);
+  return m;
+}
+function renderHomeField(){
+  var box = el("hField"), cur = store.get("field", null);
+  if (!cur || cur.done){ box.hidden = true; return; }
+  if (cur.day === today()){ fieldCard(box, cur, t("fd.when")); return; }
+  var m = fieldCard(box, cur, t("fd.ask")), row = h("div", "field-ans");
+  [["yes","fd.yes"],["some","fd.some"],["none","fd.none"]].forEach(function(a){
+    var b = h("button", "", t(a[1]));
+    b.addEventListener("click", function(){
+      var log = store.get("fieldLog", []), text;
+      if (a[0] !== "none") log.push({key:cur.key, ans:a[0], day:today()});
+      store.set("fieldLog", log);
+      if (a[0] === "yes"){
+        var n = log.filter(function(x){ return x.ans === "yes"; }).length;
+        text = n === 1 ? t("fd.rFirst") : t("fd.rYes", {n:n});
+        store.set("field", {key:cur.key, day:cur.day, done:true});
+      } else {
+        text = t(a[0] === "some" ? "fd.rSome" : "fd.rNone");
+        store.set("field", {key:cur.key, day:today(), done:false});
+      }
+      row.remove(); m.textContent = text;
+    });
+    row.appendChild(b);
+  });
+  box.appendChild(row);
+}
+
 el("dailyBtn").addEventListener("click", function(){ startSession("daily", pickDaily()); });
 el("matchTodayBtn").addEventListener("click", function(){ startSession("warmup", pickWarmup()); });
 el("playedBtn").addEventListener("click", function(){ maStep = 0; maAns = {}; nav("match"); });
@@ -848,6 +919,8 @@ function pickDaily(){
     var a = last[s.id], v = Math.random();
     if (a && !a.ok) v += 3;          // טעה בו — חוזרים אליו
     else if (!a) v += 2;             // עוד לא ראה
+    if (s.followUp && !(a && a.follow)) v += a ? 2 : 1;      // יש החלטה שנייה שעוד לא שיחק
+    else if (a && a.ok && a.follow && !a.follow.ok) v += 2;  // טעה בהחלטה השנייה
     if (s.tags && s.tags.some(function(tg){ return wanted.indexOf(tg) >= 0; })) v += 1.5;
     return v;
   }
@@ -1084,6 +1157,13 @@ function makeVariant(d, on){
     trs(o.outcome.tracks);
   });
   if (v.timeoutOutcome) trs(v.timeoutOutcome.tracks);
+  if (v.followUp){
+    trs(v.followUp.tracks); trs(v.followUp.timeoutOutcome.tracks);
+    v.followUp.options.forEach(function(o){
+      if (o.target && typeof o.target.x === "number") o.target = {x:tx(o.target.x), y:ty(o.target.y)};
+      trs(o.outcome.tracks);
+    });
+  }
   if (v.view) v.view = {top:v.view.top + dy, bottom:v.view.bottom};
   v._mirror = mirror;
   return v;
@@ -1401,26 +1481,25 @@ el("disBtn").addEventListener("click", function(){
   var b = el("disBtn"), on = b.getAttribute("aria-pressed") !== "true";
   b.setAttribute("aria-pressed", String(on));
   b.textContent = on ? t("pn.disagreeOn") : t("pn.disagree");
-  var pn = panelData(); if (pn.answers[sc.id]){ pn.answers[sc.id].dis = on; store.set("panel", pn); }
+  var pn = panelData(), a = pn.answers[sc.id]; if (a && S.follow) a = a.f; if (a){ a.dis = on; store.set("panel", pn); }
 });
 
 var sendSource = "attempts";
 function sendRows(){
   if (sendSource === "panel"){
     var a = panelData().answers;
-    return index.filter(function(s){ return a[s.id]; }).map(function(s){ var x = a[s.id]; return {id:s.id, c:x.c, ok:x.ok, rt:x.rt, dis:x.dis}; });
+    return index.filter(function(s){ return a[s.id]; }).map(function(s){ var x = a[s.id]; return {id:s.id, c:x.c, ok:x.ok, rt:x.rt, dis:x.dis, f:x.f}; });
   }
   var last = {};
   attempts().forEach(function(x){ last[x.id] = x; });
-  return index.filter(function(s){ return last[s.id]; }).map(function(s){ var x = last[s.id]; return {id:s.id, c:x.choice, ok:x.ok, rt:x.rt, dis:false}; });
+  return index.filter(function(s){ return last[s.id]; }).map(function(s){ var x = last[s.id]; return {id:s.id, c:x.choice, ok:x.ok, rt:x.rt, dis:false, f:x.follow && {c:x.follow.choice, ok:x.follow.ok, rt:x.follow.rt}}; });
 }
 function buildMessage(){
-  var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis; }).length;
+  var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis || (r.f && r.f.dis); }).length;
   var lines = [t("sd.msgHead", {name:profile ? profile.name : "", pos:profile ? t("pos." + profile.pos) : ""}),
                t(sendSource === "panel" ? "sd.msgPanel" : "sd.msgTry", {n:rows.length, ok:ok}), ""];
-  rows.forEach(function(r){
-    lines.push(r.id + ": " + (r.c || t("sd.none")) + " " + (r.ok ? "\u2713" : "\u2717") + " " + (r.rt == null ? "-" : (r.rt / 1000).toFixed(1)) + (r.dis ? " \u2691" : ""));
-  });
+  function row(name, r){ lines.push(name + ": " + (r.c || t("sd.none")) + " " + (r.ok ? "\u2713" : "\u2717") + " " + (r.rt == null ? "-" : (r.rt / 1000).toFixed(1)) + (r.dis ? " \u2691" : "")); }
+  rows.forEach(function(r){ row(r.id, r); if (r.f) row(r.id + " " + t("fu.msg"), r.f); });
   if (dis) lines.push("", t("sd.flagKey"));
   var note = el("sdNote").value.trim();
   if (note) lines.push("", t("sd.noteHead"), note);
@@ -1436,7 +1515,7 @@ function openSend(source){
   nav("send");
 }
 function renderSend(){
-  var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis; }).length;
+  var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis || (r.f && r.f.dis); }).length;
   el("sdTitle").textContent = t("sd.title");
   el("sdText").textContent = t(sendSource === "panel" ? "sd.textPanel" : "sd.textTry");
   var tl = el("sdTiles"); tl.innerHTML = "";
@@ -1506,6 +1585,7 @@ function startSession(kind, ids){
 function next(){
   el("sheetWrap").hidden = true;
   stopLoop();
+  if (session && session.kind === "panel" && session.results.length && sc.followUp && !S.follow){ startFollow(performance.now(), true); return; }
   if (!queue.length){ endSession(); return; }
   var id = queue.shift();
   var vary = session && (session.kind === "daily" || session.kind === "warmup");
@@ -1515,6 +1595,7 @@ function next(){
 function endSession(){
   var kind = session ? session.kind : "single";
   if (kind === "daily"){
+    assignField();
     var from = completeDaily();
     if (from != null) celebrate(from, from + 1, function(){ nav("summary"); });
     else nav("summary");
@@ -1546,6 +1627,20 @@ function recordResult(){
   store.set("attempts", all);
 }
 
+// ההחלטה השנייה נשמרת בתוך התוצאה של אותו תרחיש, ולא נספרת כתרחיש נוסף
+function recordFollow(){
+  var f = {ok:S.choice === sc.correctOptionId, rt:S.rt, choice:S.choice, principle:sc.principle};
+  var kind = session ? session.kind : "single";
+  if (kind === "panel"){
+    var pn = panelData(); if (pn.answers[sc.id]){ pn.answers[sc.id].f = {c:f.choice, ok:f.ok, rt:f.rt, dis:false}; store.set("panel", pn); }
+  }
+  if (!session || !session.results.length) return;
+  var r = session.results[session.results.length - 1]; r.follow = f;
+  if (kind === "single") return;
+  var all = attempts(), last = all[all.length - 1];
+  if (last && last.id === sc.id && last.ts === r.ts){ last.follow = f; store.set("attempts", all); }
+}
+
 // ---------- סיכום אימון ----------
 function renderSummary(){
   var r = session ? session.results : [];
@@ -1558,12 +1653,17 @@ function renderSummary(){
   var cmp = el("suCmp"); cmp.innerHTML = "";
   cmp.appendChild(tile(prev == null ? "–" : prev.toFixed(1), t("su.prev")));
   cmp.appendChild(tile(ok + "/" + r.length, t("su.ok")));
+  var fd = store.get("field", null);
+  if (fd && !fd.done) fieldCard(el("suField"), fd, t(fd.day === today() ? "fd.when" : "fd.same")); else el("suField").hidden = true;
   el("suListH").textContent = t("su.listH");
   var ul = el("suList"); ul.innerHTML = "";
   r.forEach(function(x){
     var li = h("li"), mk = h("span", "mk " + (x.ok ? "ok" : "no"), x.ok ? "✓" : "✗");
     mk.setAttribute("aria-label", x.ok ? t("ui.correct") : t("ui.wrong"));
-    li.appendChild(mk); li.appendChild(h("span", "", t(x.id + ".title")));
+    li.appendChild(mk); 
+    var nm = h("span", "", t(x.id + ".title"));
+    if (x.follow){ var fs = h("span", "muted", t("fu.sum") + " " + (x.follow.ok ? "✓" : "✗")); fs.style.cssText = "display:block;font-size:14px"; nm.appendChild(fs); }
+    li.appendChild(nm);
     li.appendChild(h("span", "tm", x.rt == null ? t("ui.timeout") : (x.rt / 1000).toFixed(1)));
     ul.appendChild(li);
   });
@@ -1599,6 +1699,11 @@ function actionBox(){
   else sc.options.forEach(function(o){
     if (typeof o.target === "string" && entity(o.target)) add(freezePos(o.target));
     else if (o.target && typeof o.target.x === "number") add({x:Math.max(0, Math.min(1, o.target.x)), y:o.target.y});
+  });
+  // ההחלטה השנייה קורית באותו מגרש: משאירים מקום גם לה, כדי שהתמונה לא תקפוץ
+  if (sc.followUp) sc.followUp.options.forEach(function(o){
+    if (typeof o.target !== "string"){ add(o.target); return; }
+    var tr = sc.followUp.tracks[o.target]; add(tr ? at(tr, 1e9) : freezePos(o.target));
   });
   if (x1 < x0){ x0 = 0; x1 = 1; }
   return {x0:x0, x1:x1};
@@ -1837,24 +1942,56 @@ function setup(data){
   var kind = session ? session.kind : "";
   if (kind !== "weekly") sc.decisionWindowMs = Math.round(mySecs() * 1000 * (sc.decisionWindowMs / 5000));
   if (kind === "weekly") sc.decisionWindowMs = 4000;
-  el("pTitle").textContent = tS(sc.id + ".title");
+  el("pTitle").className = "display"; el("pTitle").textContent = tS(sc.id + ".title");
   el("pIntro").textContent = tS(sc.id + ".intro");
   el("introBox").hidden = false; el("introFoot").hidden = false;
   ["timer","scanBtn","options","prompt","caption","count"].forEach(function(id){ el(id).hidden = true; });
   buildIntro();
-  var box = el("options"); box.innerHTML = "";
-  if (sc.type === "decision"){
-    shuffle(sc.options.slice()).forEach(function(o){
-      var b = h("button", "", tS(o.labelKey));
-      b.addEventListener("click", function(){ choose(o.id, performance.now()); });
-      box.appendChild(b);
-    });
-  }
+  buildOptions();
   nav("play");
   el("stage").hidden = false;
   S.phase = "preview";
   resize(); render(performance.now());
   el("freezeTag").hidden = false;
+}
+
+function buildOptions(){
+  var box = el("options"); box.innerHTML = "";
+  if (sc.type !== "decision") return;
+  shuffle(sc.options.slice()).forEach(function(o){
+    var b = h("button", "", tS(o.labelKey));
+    b.addEventListener("click", function(){ choose(o.id, performance.now()); });
+    box.appendChild(b);
+  });
+}
+
+// ---------- ההחלטה השנייה ("סגרו לך את זה, מה עכשיו?") ----------
+// followUp בתרחיש הוא המשך מרגע העצירה: מי זז, אפשרויות חדשות ותשובה נכונה. בונים ממנו תרחיש קצר ומריצים באותו מנוע.
+function startFollow(now, assumed){
+  var base = sc, f = base.followUp, d = JSON.parse(JSON.stringify(base));
+  d.entities.forEach(function(e){
+    var p = freezePos(e.id);
+    e.track = f.tracks[e.id] || [[0, p.x, p.y]];
+  });
+  d.freezeAtMs = f.twistMs; d.decisionWindowMs = Math.round(mySecs() * 1000 * (f.decisionWindowMs / 5000));
+  d.options = f.options; d.correctOptionId = f.correctOptionId; d.timeoutOutcome = f.timeoutOutcome; d.principle = f.principle;
+  d.followUp = null;
+  sc = d;
+  S = {phase:"run", t0:now, fog:S.fog, scans:0, scanStart:-1e9, choice:null, solution:false, follow:true, assumed:!!assumed};
+  el("sheetWrap").hidden = true;
+  buildOptions();
+  ["timer","options"].forEach(function(id){ el(id).hidden = false; el(id).classList.add("concealed"); });
+  el("timer").classList.remove("low"); el("timerBar").style.width = "100%";
+  el("scanBtn").hidden = !S.fog;
+  el("caption").hidden = true;
+  // השאלה עולה לכותרת ולא על המגרש, כדי שלא תסתיר שחקנים
+  var ti = el("pTitle"); ti.className = "display ask" + (assumed ? " long" : "");
+  ti.textContent = assumed ? t("fu.assume", {tw:tS(f.captionKey)}) : tS(f.captionKey);
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+function wantsFollow(id){
+  var kind = session ? session.kind : "single";
+  return !!sc.followUp && !S.follow && id === sc.correctOptionId && (kind === "daily" || kind === "single");
 }
 
 function buildIntro(){
@@ -1902,7 +2039,8 @@ function optionById(id){ for (var i = 0; i < sc.options.length; i++) if (sc.opti
 function choose(id, now){
   if (S.phase !== "decide") return;
   S.choice = id; S.rt = id === null ? null : now - S.dStart;
-  recordResult();
+  if (S.follow) recordFollow(); else recordResult();
+  if (wantsFollow(id)){ startFollow(now, false); return; }
   if (session && session.kind === "weekly") store.set("weekly", {week:weekKey(), id:sc.id, ok:id === sc.correctOptionId, rt:S.rt});
   playOutcome(id === null ? sc.timeoutOutcome : optionById(id).outcome, now);
   ["timer","options","prompt","scanBtn","hint"].forEach(function(x){ el(x).hidden = true; });
@@ -1927,7 +2065,13 @@ function openSheet(){
   el("rScans").textContent = S.scans === 0 ? t("ui.noScan") : S.scans === 1 ? t("ui.scanOnce") : t("ui.scanMany", {n:S.scans});
   var chosen = S.choice ? optionById(S.choice) : null, right = optionById(sc.correctOptionId);
   el("rWhy").textContent = ok ? tS(right.explainKey) : (chosen ? tS(chosen.explainKey) + " " : "") + tS(right.explainKey);
-  el("nextBtn").textContent = queue.length ? t("ui.next") : t("ui.finish");
+  el("rStep").hidden = !S.follow;
+  if (S.follow) el("rStep").textContent = t("fu.kicker") + (S.assumed ? "" : " · " + t("fu.firstOk"));
+  var prin = S.follow ? sc.principle : principles[sc.id];
+  el("rPrin").hidden = !prin || (session && session.kind === "weekly");
+  el("rPrinK").textContent = t("prin.k"); el("rPrinV").textContent = prin ? t("prin." + prin) : "";
+  var toFollow = session && session.kind === "panel" && sc.followUp && !S.follow;
+  el("nextBtn").textContent = toFollow ? t("fu.go") : queue.length ? t("ui.next") : t("ui.finish");
   el("solBtn").hidden = ok;
   var kind = session ? session.kind : "";
   if (kind === "weekly"){ el("rWhy").textContent = t("wk.hidden"); el("solBtn").hidden = true; }

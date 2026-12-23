@@ -441,6 +441,243 @@
    ]
   }
  },
+ "followUp": {
+  "captionKey": "dm-02.f.twist",
+  "twistMs": 1500,
+  "decisionWindowMs": 5000,
+  "principle": "space",
+  "tracks": {
+   "wB": [
+    [
+     0,
+     0.35,
+     0.5
+    ],
+    [
+     1000,
+     0.2,
+     0.585
+    ]
+   ],
+   "mC": [
+    [
+     0,
+     0.5,
+     0.55
+    ],
+    [
+     1000,
+     0.6,
+     0.53
+    ]
+   ]
+  },
+  "options": [
+   {
+    "id": "carry",
+    "target": {
+     "x": 0.41,
+     "y": 0.53
+    },
+    "labelKey": "dm-02.f.opt.carry",
+    "explainKey": "dm-02.f.why.carry",
+    "outcome": {
+     "kind": "good",
+     "captionKey": "dm-02.f.out.carry",
+     "durationMs": 1500,
+     "tracks": {
+      "me": [
+       [
+        0,
+        0.55,
+        0.62
+       ],
+       [
+        1500,
+        0.41,
+        0.525
+       ]
+      ],
+      "ball": [
+       [
+        0,
+        0.55,
+        0.615
+       ],
+       [
+        1500,
+        0.405,
+        0.51
+       ]
+      ],
+      "lb": [
+       [
+        0,
+        0.12,
+        0.62
+       ],
+       [
+        1500,
+        0.1,
+        0.52
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "lb",
+    "target": "lb",
+    "labelKey": "dm-02.f.opt.lb",
+    "explainKey": "dm-02.f.why.lb",
+    "outcome": {
+     "kind": "bad",
+     "captionKey": "dm-02.f.out.lb",
+     "durationMs": 1600,
+     "tracks": {
+      "ball": [
+       [
+        0,
+        0.55,
+        0.615
+       ],
+       [
+        1000,
+        0.21,
+        0.61
+       ],
+       [
+        1600,
+        0.3,
+        0.72
+       ]
+      ],
+      "wB": [
+       [
+        0,
+        0.2,
+        0.585
+       ],
+       [
+        1000,
+        0.21,
+        0.61
+       ],
+       [
+        1600,
+        0.3,
+        0.71
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "short",
+    "target": "cm2",
+    "labelKey": "dm-02.f.opt.short",
+    "explainKey": "dm-02.f.why.short",
+    "outcome": {
+     "kind": "bad",
+     "captionKey": "dm-02.f.out.short",
+     "durationMs": 1500,
+     "tracks": {
+      "ball": [
+       [
+        0,
+        0.55,
+        0.615
+       ],
+       [
+        500,
+        0.7,
+        0.585
+       ],
+       [
+        1500,
+        0.66,
+        0.72
+       ]
+      ],
+      "mB": [
+       [
+        0,
+        0.72,
+        0.6
+       ],
+       [
+        500,
+        0.7,
+        0.59
+       ],
+       [
+        1500,
+        0.66,
+        0.71
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "id": "back",
+    "target": "cbL",
+    "labelKey": "dm-02.f.opt.back",
+    "explainKey": "dm-02.f.why.back",
+    "outcome": {
+     "kind": "neutral",
+     "captionKey": "dm-02.f.out.back",
+     "durationMs": 1500,
+     "tracks": {
+      "ball": [
+       [
+        0,
+        0.55,
+        0.615
+       ],
+       [
+        900,
+        0.4,
+        0.815
+       ]
+      ],
+      "mC": [
+       [
+        0,
+        0.6,
+        0.53
+       ],
+       [
+        1500,
+        0.47,
+        0.6
+       ]
+      ]
+     }
+    }
+   }
+  ],
+  "correctOptionId": "carry",
+  "timeoutOutcome": {
+   "kind": "neutral",
+   "captionKey": "dm-02.f.out.timeout",
+   "durationMs": 1500,
+   "tracks": {
+    "mC": [
+     [
+      0,
+      0.6,
+      0.53
+     ],
+     [
+      1000,
+      0.53,
+      0.57
+     ]
+    ]
+   }
+  }
+ },
  "approvedBy": null,
  "approvedAt": null
 }

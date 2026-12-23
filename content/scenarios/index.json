@@ -4,7 +4,8 @@
       "id": "cb-01",
       "position": "CB",
       "type": "decision",
-      "difficulty": 1
+      "difficulty": 1,
+      "followUp": true
     },
     {
       "id": "cb-02",
@@ -94,7 +95,8 @@
       "id": "cb-16",
       "position": "CB",
       "type": "decision",
-      "difficulty": 2
+      "difficulty": 2,
+      "followUp": true
     },
     {
       "id": "cb-17",
@@ -154,7 +156,8 @@
       "id": "dm-02",
       "position": "DM",
       "type": "decision",
-      "difficulty": 2
+      "difficulty": 2,
+      "followUp": true
     },
     {
       "id": "dm-03",
@@ -166,7 +169,8 @@
       "id": "dm-04",
       "position": "DM",
       "type": "decision",
-      "difficulty": 2
+      "difficulty": 2,
+      "followUp": true
     },
     {
       "id": "dm-05",
@@ -292,13 +296,15 @@
       "id": "fb-01",
       "position": "FB",
       "type": "decision",
-      "difficulty": 1
+      "difficulty": 1,
+      "followUp": true
     },
     {
       "id": "fb-02",
       "position": "FB",
       "type": "decision",
-      "difficulty": 1
+      "difficulty": 1,
+      "followUp": true
     },
     {
       "id": "fb-03",
