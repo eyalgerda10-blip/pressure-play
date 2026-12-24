@@ -21,7 +21,8 @@ if (/SamsungBrowser/i.test(navigator.userAgent)){
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pressure">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Pressure · אב טיפוס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -294,7 +295,7 @@ body.wide .options{grid-template-columns:1fr;gap:8px}
 body.wide .options button{min-height:clamp(44px,9vh,72px);font-size:clamp(15px,2.4vh,19px)}
 body.wide .sheet-wrap{align-items:stretch;justify-content:flex-start;background:none}
 body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px calc(16px + env(safe-area-inset-right,0px)) 16px 16px}
-@media (max-height:600px){.rules{display:none}}
+@media (max-height:600px){.rules:not(.t-steps){display:none}}
 @media (max-height:480px){ body.wide .sheet h2{font-size:24px} body.wide .stat{font-size:28px} body.wide .q-prompt{font-size:17px}
   body.wide .card.intro{font-size:16px;padding:10px 12px} body.wide #introFoot{position:sticky;bottom:0} body.wide .primary{min-height:48px;margin-top:8px}}
 
@@ -480,14 +481,6 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
       <p class="muted" id="ucX" style="margin:6px 0 12px"></p>
       <button class="secondary" id="ucGo"></button>
     </div>
-    <div class="panel-card" id="panelCard">
-      <div class="k" id="pcK"></div>
-      <h3 id="pcT"></h3>
-      <div class="muted" id="pcX" style="font-size:15px"></div>
-      <div class="bar" aria-hidden="true"><i id="pcBar"></i></div>
-      <div class="muted" id="pcN" style="font-size:13px"></div>
-      <div class="row2"><button class="primary" id="pcGo"></button><button class="secondary" id="pcSend"></button></div>
-    </div>
     <div class="card coach"><div class="k" id="coachK"></div><div id="coachText" style="font-size:17px"></div></div>
   </section>
 
@@ -513,11 +506,6 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
       <div class="ends" dir="ltr"><span data-t="sec.hard"></span><span data-t="sec.easy"></span></div>
     </div>
     <button class="secondary" id="prUse"></button>
-    <h3 class="section-gap" id="prDevH"></h3>
-    <p class="devnote" id="prDevNote"></p>
-    <button class="secondary" id="prAll"></button>
-    <button class="secondary" id="prDemo"></button>
-    <button class="secondary" id="prReset"></button>
   </section>
 
   <!-- ============ כל התרחישים (בדיקה) ============ -->
@@ -525,7 +513,17 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <div class="top"><h2 id="devTitle"></h2>
       <button class="x" id="devClose" aria-label="חזרה"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <button class="primary" id="devPlayAll"></button>
+    <div class="panel-card" id="panelCard">
+      <div class="k" id="pcK"></div>
+      <h3 id="pcT"></h3>
+      <div class="muted" id="pcX" style="font-size:15px"></div>
+      <div class="bar" aria-hidden="true"><i id="pcBar"></i></div>
+      <div class="muted" id="pcN" style="font-size:13px"></div>
+      <div class="row2"><button class="primary" id="pcGo"></button><button class="secondary" id="pcSend"></button></div>
+    </div>
+    <button class="secondary" id="devPlayAll"></button>
+    <button class="secondary" id="prDemo"></button>
+    <button class="secondary" id="prReset"></button>
     <div id="groups"></div>
   </section>
 
@@ -948,7 +946,6 @@ function renderHome(){
   el("coachText").textContent = coachLine();
   renderHomeField();
   renderModes();
-  renderPanelCard();
   renderUseCard();
 }
 
@@ -1205,25 +1202,23 @@ function renderProfile(){
   el("setSoundL").textContent = t("pr.sound"); el("setSound").checked = settings.sound !== false;
   el("secsProfile")._sync();
   el("prUse").textContent = t("us.profile");
-  el("prDevH").textContent = t("pr.dev");
-  el("prDevNote").textContent = t("pr.devNote");
-  el("prAll").textContent = t("pr.all");
-  el("prDemo").textContent = t("ui.demoStreak");
-  el("prReset").textContent = t("pr.reset");
 }
 el("prEdit").addEventListener("click", startOnboarding);
 el("setFog").addEventListener("change", function(){ settings.fog = el("setFog").checked; store.set("settings", settings); });
 el("setSound").addEventListener("change", function(){ settings.sound = el("setSound").checked; store.set("settings", settings); });
-el("prAll").addEventListener("click", function(){ nav("dev"); });
-el("prDemo").addEventListener("click", function(){ var s = loadStreak(); celebrate(s.count, s.count + 1, function(){ nav("profile"); }); });
+el("prDemo").addEventListener("click", function(){ var s = loadStreak(); celebrate(s.count, s.count + 1, function(){ nav("dev"); }); });
 el("prReset").addEventListener("click", function(){
   if (!confirm(t("pr.resetConfirm"))) return;
   store.clear(); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
 });
 
 // ================= כל התרחישים (בדיקה) =================
+// לא מופיע לשחקנים. נכנסים אליו רק עם ?dev=1 בסוף הכתובת
 function renderDev(){
   el("devTitle").textContent = t("pr.all");
+  el("prDemo").textContent = t("ui.demoStreak");
+  el("prReset").textContent = t("pr.reset");
+  renderPanelCard();
   el("devPlayAll").textContent = t("ui.playAll");
   var box = el("groups"); box.innerHTML = "";
   ["CB","DM","FB"].forEach(function(pos){
@@ -1241,7 +1236,7 @@ function renderDev(){
     g.appendChild(l); box.appendChild(g);
   });
 }
-el("devClose").addEventListener("click", function(){ nav(profile ? "profile" : "home"); });
+el("devClose").addEventListener("click", function(){ nav(profile ? "home" : "splash"); });
 el("devPlayAll").addEventListener("click", function(){ startSession("single", index.map(function(s){ return s.id; })); });
 
 // ================= זמן החלטה (3–20 שניות) =================
@@ -1631,7 +1626,6 @@ el("mWeek").addEventListener("click", startWeekly);
 el("m3d").addEventListener("click", function(){ location.href = "../pitch3d/?app=1"; });
 
 // ================= בדיקה לאייל + שליחה =================
-var WA_NUMBER = "972547661599";
 function panelData(){ return store.get("panel", {answers:{}}); }
 
 function renderPanelCard(){
@@ -1688,7 +1682,7 @@ function buildMessage(){
 function refreshSend(){
   var msg = buildMessage();
   el("sdPrev").textContent = msg;
-  el("sdWa").href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
+  el("sdWa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
 }
 function openSend(source){
   sendSource = source;
@@ -1983,7 +1977,7 @@ function quitSession(){
   session = null;
   if (kind === "test"){ nav("testIntro"); return; }
   if (kind === "calib"){ nav("home"); return; }
-  if (kind === "single"){ nav("dev"); return; }
+  if (kind === "single" || kind === "panel"){ nav("dev"); return; }
   nav("home");
 }
 
