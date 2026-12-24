@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.min.js';
-import { W, L } from './logic.js?v=4';
-import { CROWD_COLS } from './players.js?v=4';
+import { W, L } from './logic.js?v=5';
+import { CROWD_COLS } from './players.js?v=5';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -54,7 +54,7 @@ function pitch(scene, renderer) {
     for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 130 | 0, x = Math.random() * 512, y = Math.random() * 512, a = Math.random() * 6.3, l = 3 + Math.random() * 7; g.strokeStyle = `rgba(${v},${v},${v},.55)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
   }));
   blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 8;
-  const mat = new THREE.MeshLambertMaterial({ map });
+  const mat = new THREE.MeshLambertMaterial({ map }); mat.userData.blades = blades;
   mat.onBeforeCompile = s => {
     s.uniforms.uBlades = { value: blades };
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBlades;')
@@ -147,5 +147,7 @@ export function buildStadium(scene, renderer, crowdTex) {
       }`
   });
   const crowd = new THREE.Mesh(geo, mat); crowd.frustumCulled = false; scene.add(crowd);
-  return { count: geo.instanceCount, update(t, joy) { mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
+  // מכשיר חלש: בלי חידוד מרחק, שהוא החלק היקר בציור הדשא. empty = גם בלי קהל
+  const plain = empty => { crowd.visible = !empty; scene.traverse(o => { for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData.blades]) if (t && t.anisotropy > 1) { t.anisotropy = 1; t.needsUpdate = true; } }); };
+  return { plain, count: geo.instanceCount, update(t, joy) { mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
 }

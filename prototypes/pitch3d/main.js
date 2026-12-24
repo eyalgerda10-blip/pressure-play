@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=4';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=4';
-import { buildStadium } from './stadium.js?v=4';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=5';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=5';
+import { buildStadium } from './stadium.js?v=5';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -11,8 +11,12 @@ const EYE = 1.68;
 const X = p => (p[0] - .5) * W, Z = p => (p[1] - .5) * L;
 
 /* ---------- סצנה ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+// דפדפן שמצייר בלי כרטיס מסך: מתחילים ישר מהרמה הקלה ביותר
+const weak = !document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !weak, powerPreference: 'high-performance' });
+// כמה פיקסלים מציירים בכל רמה. במחשב החלון גדול פי כמה מטלפון, לכן מגבילים את הסך הכול ולא רק את הצפיפות
+const PIXELS = [2.1e6, 1.2e6, .7e6, .4e6, .2e6, .2e6];   // רמה 5: גם בלי קהל
+let level = weak ? 5 : 0;
 const scene = new THREE.Scene();
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -77,7 +81,7 @@ function layout() {
   SW = turned ? h : w; SH = turned ? w : h;
   stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
   stage.style.transform = turned ? `translateX(${w}px) rotate(90deg)` : '';
-  renderer.setSize(SW, SH);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(PIXELS[level] / (SW * SH)))); renderer.setSize(SW, SH);
   cam.aspect = SW / SH;
   const half = Math.tan(37.5 * Math.PI / 180);
   cam.fov = Math.min(68, 2 * Math.atan(half / cam.aspect) * 180 / Math.PI);
@@ -422,7 +426,7 @@ function placeTags() {
   }
 }
 
-function step(dt) {
+function step(dt, real) {
   if (!sc) return;
   if (mode === 'live' || mode === 'quiz') {
     if (keys.size) vel = (keys.has('ArrowRight') ? 1 : 0) * 3.4 - (keys.has('ArrowLeft') ? 1 : 0) * 3.4;
@@ -476,15 +480,27 @@ function step(dt) {
   sun.position.copy(sun.target.position).add(SUN);
   placeTags();
   renderer.render(scene, cam);
-  quality(dt);
+  quality(real);
 }
 const SUN = new THREE.Vector3(-26, 48, 18);
-// טלפון חלש: אם לא מספיקים 40 תמונות בשנייה, מורידים חדות ואז צל
-let slow = 0, frames = 0, level = 0;
+// מכשיר חלש: פעם בשנייה בודקים כמה זמן לוקחת תמונה רגילה (חציון, כדי שתקיעה אחת בטעינה לא תקלקל), ומורידים רמה לפי כמה שהוא איטי.
+// לרמה 3 ומעלה יורדים רק מתחת ל־22 תמונות בשנייה, ולרמה 5 רק אם גם רמה 4 לא הספיקה
+let took = [], span = 0;
 function quality(dt) {
-  if (++frames < 40 || document.hidden) return;
-  slow = slow * .95 + dt * .05;
-  if (slow > .026 && level < 3) { level++; frames = 0; slow = 0; if (level === 3) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map?.dispose(), sun.shadow.map = null; else { renderer.setPixelRatio(level === 1 ? Math.min(devicePixelRatio, 1.5) : 1); layout(); } }
+  if (document.hidden || dt > 2) { took = []; span = 0; return; }
+  took.push(dt); span += dt;
+  if (span < 1 || took.length < 3) return;
+  const mid = took.sort((a, b) => a - b)[took.length >> 1]; took = []; span = 0;
+  let to = level;
+  if (mid > .06 && level === 4) to = 5;
+  else if (mid > .045 && level < 4) to = mid > .12 ? 4 : Math.min(4, level + (mid > .07 ? 2 : 1));
+  else if (mid > .026 && level < 2) to = level + 1;
+  if (to !== level) { level = to; lighten(); layout(); }
+}
+function lighten() {
+  if (level < 3) return;
+  if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  stadium?.plain(level === 5);
 }
 function eye(me) {
   cam.position.set(X(me), EYE, Z(me)); cam.rotation.set(pitch, -yaw, 0);
@@ -582,11 +598,11 @@ async function load() {
   layout(); rotate.hidden = !turned;
   const [a, b] = await Promise.all([file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
   if (a.type !== 'decision') throw new Error('only decision scenarios');
-  T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a);
+  T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a); lighten();
   $('title').textContent = 'מה מתאמנים היום?'; pick('pass'); $('go').disabled = false;
 }
 let prev = performance.now();
-renderer.setAnimationLoop(() => { const n = performance.now(); step(Math.min(.05, (n - prev) / 1000)); prev = n; });
+renderer.setAnimationLoop(() => { const n = performance.now(); const d = (n - prev) / 1000; prev = n; step(Math.min(.2, d), d); });
 load().catch(err => { console.error(err); $('title').textContent = 'התרחיש לא נטען'; $('how').textContent = 'תבדוק את החיבור ותרענן את העמוד.'; });
 
 // לבדיקות אוטומטיות
