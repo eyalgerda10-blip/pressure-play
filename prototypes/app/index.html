@@ -209,6 +209,13 @@ canvas{display:block;width:100%}
 .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .options button{min-height:46px;border:var(--dash);background:var(--board-2);border-radius:4px;font-size:15px;font-weight:600;padding:4px 8px;line-height:1.2}
 .options button:active{background:var(--board-dark)}
+/* המקום של התשובות אף פעם לא ריק: לפני העצירה רואים מסגרות בלי טקסט, ואחרי הבחירה מה נבחר */
+.options.concealed{visibility:visible}
+.options.concealed button{color:transparent;opacity:.45}
+.options.done button{opacity:.4}
+.options.done button.pick{opacity:1;border:2px solid var(--marker);color:var(--marker);font-weight:700}
+.options.done button.right{opacity:1;border:2px solid var(--marker);background:var(--marker);color:var(--on-marker);font-weight:700}
+.scan:disabled{opacity:.4}
 .prompt{text-align:center;font-family:"Secular One",sans-serif;font-size:20px;color:var(--marker);min-height:44px;display:flex;align-items:center;justify-content:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:4px;background:var(--board-dark);
@@ -1992,26 +1999,7 @@ var canvas = el("pitch"), ctx = canvas.getContext("2d");
 var fog = document.createElement("canvas"), fctx = fog.getContext("2d");
 var W = 0, H = 0, VT = 0.4, VB = 1.03, VT0 = 0.4, VB0 = 1.03, VL = 0, VR = 1, PX = 1, R0 = 11;
 
-// אזור הפעולה: מה שחשוב להחלטה — אתה, הכדור, והשחקנים/הנקודות שאפשר לבחור
-function actionBox(){
-  var x0 = 1, x1 = 0;
-  function add(p){ if (p.y < VT - 0.02 || p.y > VB + 0.02) return; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
-  ["me", "ball"].forEach(function(id){ var e = entity(id); if (e){ add(at(e.track, 0, id === "ball")); add(at(e.track, sc.freezeAtMs, id === "ball")); } });
-  if (sc.type === "marking") (sc.candidates || []).forEach(function(id){ add(freezePos(id)); });
-  else sc.options.forEach(function(o){
-    if (typeof o.target === "string" && entity(o.target)) add(freezePos(o.target));
-    else if (o.target && typeof o.target.x === "number") add({x:Math.max(0, Math.min(1, o.target.x)), y:o.target.y});
-  });
-  // ההחלטה השנייה קורית באותו מגרש: משאירים מקום גם לה, כדי שהתמונה לא תקפוץ
-  if (sc.followUp) sc.followUp.options.forEach(function(o){
-    if (typeof o.target !== "string"){ add(o.target); return; }
-    var tr = sc.followUp.tracks[o.target]; add(tr ? at(tr, 1e9) : freezePos(o.target));
-  });
-  if (x1 < x0){ x0 = 0; x1 = 1; }
-  return {x0:x0, x1:x1};
-}
-
-// המגרש ממלא את כל הרוחב ואת הגובה הפנוי. אם צריך — זום על אזור הפעולה.
+// כל רוחב המגרש נראה תמיד, מקו לקו (בקשה של אייל). מה שלא נכנס בגובה נחתך מהצד הרחוק.
 function isWide(){ var w = document.documentElement.clientWidth; return w >= 560 && w > window.innerHeight * 1.2; }
 function resize(){
   var live = S.phase !== "preview";
@@ -2030,42 +2018,34 @@ function layout(st, reserved){
   if (wide){ layoutWide(st); return; }
   var vw = Math.min(document.documentElement.clientWidth || 375, 560);
   var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  var availH = Math.max(220, vh - reserved);
-  var spanY = VB - VT;
-  var spanX = spanY * 105 * vw / (68 * availH);
-  var box = actionBox();
-  spanX = Math.min(1.04, Math.max(spanX, box.x1 - box.x0 + 0.14, 0.5));
-  var cx = (box.x0 + box.x1) / 2;
-  VL = cx - spanX / 2; VR = cx + spanX / 2;
-  if (VL < -0.02){ VR += -0.02 - VL; VL = -0.02; }
-  if (VR > 1.02){ VL -= VR - 1.02; VR = 1.02; }
-  W = vw; H = Math.round(W * spanY * 105 / (spanX * 68));
-  if (H > availH){ H = Math.round(availH); W = Math.round(H * spanX * 68 / (spanY * 105)); }
-  PX = W / spanX;
-  // נשאר מקום בגובה? מראים עוד מגרש מעל (באותו גודל), כדי שהמגרש ימלא את המסך
-  if (H < availH - 4){
-    var perY = PX * 105 / 68, extra = (availH - H) / perY;
-    var up = Math.min(extra, Math.max(0, VT + 0.03));
-    VT -= up; VB = Math.min(1.06, VB + (extra - up));
-    H = Math.round((VB - VT) * perY);
+  W = vw; H = Math.round(Math.max(220, vh - reserved));
+  frame();
+  // לפני המהלך (ובמצבי הלוח) אין צורך בדשא מיותר סביב המגרש
+  if (!(S && S.phase !== "preview" && st === el("stage"))){
+    W = Math.min(W, Math.round(PX * SPAN_X)); VL = 0.5 - W / PX / 2; VR = 1 - VL;
+    if (VT < TOP){ H = Math.round((VB - TOP) * PX * 105 / 68); VT = TOP; }
   }
   st.style.marginInline = "calc((100% - " + W + "px) / 2)";
   fit(st);
 }
 // מסך רחב: כל הגובה וכל הרוחב שליד טור התשובות. מה שמעבר לקווים הוא דשא
 function layoutWide(st){
-  var side = el(st === el("stage") ? "s-play" : "s-q").offsetWidth, spanY = VB - VT, box = actionBox();
+  var side = el(st === el("stage") ? "s-play" : "s-q").offsetWidth;
   W = document.documentElement.clientWidth - side; H = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
-  PX = Math.min(H / spanY * 68 / 105, W / Math.max(0.5, box.x1 - box.x0 + 0.14));
-  var spanX = W / PX, extra = H / (PX * 105 / 68) - spanY, up = Math.min(extra, Math.max(0, VT + 0.03));
-  VT -= up; VB += extra - up;
-  VL = spanX >= 1.04 ? 0.5 - spanX / 2 : Math.min(1.02 - spanX, Math.max(-0.02, (box.x0 + box.x1 - spanX) / 2));
-  VR = VL + spanX;
+  frame();
   st.style.marginInline = "0";
   fit(st);
 }
+// מכניס ל־W על H את כל הרוחב ואת קטע המגרש של התרחיש. גובה שנשאר: קודם עד השער שלנו, אחר כך הצד השני, ואז דשא
+var SPAN_X = 1.03, TOP = -0.035, BOTTOM = 1.045;
+function frame(){
+  PX = Math.min(W / SPAN_X, H / (VB - VT) * 68 / 105);
+  VL = 0.5 - W / PX / 2; VR = 1 - VL;
+  var extra = H / (PX * 105 / 68) - (VB - VT), down = Math.min(extra, Math.max(0, BOTTOM - VB));
+  VB += down; VT -= extra - down;
+}
 function fit(st){
-  R0 = Math.max(9, Math.min(20, PX * 0.028));
+  R0 = Math.max(9, Math.min(20, PX * 0.031));
   st.style.width = W + "px";
   var dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.style.height = H + "px";
@@ -2286,10 +2266,12 @@ function setup(data){
 }
 
 function buildOptions(){
-  var box = el("options"); box.innerHTML = "";
+  var box = el("options"); box.innerHTML = ""; box.classList.remove("done");
+  el("prompt").textContent = t("ui.markPrompt"); el("scanBtn").disabled = false;
   if (sc.type !== "decision") return;
   shuffle(sc.options.slice()).forEach(function(o){
     var b = h("button", "", tS(o.labelKey));
+    b.setAttribute("data-id", o.id);
     b.addEventListener("click", function(){ choose(o.id, performance.now()); });
     box.appendChild(b);
   });
@@ -2374,7 +2356,14 @@ function choose(id, now){
   if (wantsFollow(id)){ startFollow(now, false); return; }
   if (session && session.kind === "weekly") store.set("weekly", {week:weekKey(), id:sc.id, ok:id === sc.correctOptionId, rt:S.rt});
   playOutcome(id === null ? sc.timeoutOutcome : optionById(id).outcome, now);
-  ["timer","options","prompt","scanBtn","hint"].forEach(function(x){ el(x).hidden = true; });
+  el("hint").hidden = true; el("scanBtn").disabled = true;
+  showPick(id, "pick");
+}
+// מה שנבחר נשאר על המסך בזמן שהמהלך ממשיך. בפתרון מסומנת התשובה הנכונה
+function showPick(id, cls){
+  var box = el("options"); box.classList.add("done");
+  box.querySelectorAll("button").forEach(function(b){ b.disabled = true; b.className = b.getAttribute("data-id") === id ? cls : ""; });
+  if (sc.type === "marking") el("prompt").textContent = id === null ? t("ui.timeout") : tS(optionById(id).labelKey);
 }
 
 function playOutcome(out, now){
@@ -2419,6 +2408,7 @@ function showSolution(){
   S.solution = true;
   var right = optionById(sc.correctOptionId);
   if (sc.type === "marking") S.choice = right.id;
+  showPick(right.id, "right");
   playOutcome(right.outcome, performance.now());
 }
 
