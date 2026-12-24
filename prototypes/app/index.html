@@ -239,6 +239,7 @@ canvas{display:block;width:100%}
 .dots{display:inline-flex;gap:3px}
 .dots i{width:7px;height:14px;border-radius:1px;background:rgba(242,239,230,.25)}
 .dots i.on{background:var(--marker)}
+.why{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--marker)}
 .card.intro{margin:0 0 12px;font-size:18px;font-weight:600}
 .freeze-tag{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
   background:rgba(10,24,18,.85);border:var(--dash);color:var(--chalk);font-size:14px;font-weight:700;padding:4px 12px;border-radius:4px}
@@ -409,6 +410,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
   <section id="s-calibResult" hidden>
     <h1 id="crTitle"></h1>
     <div class="tiles" id="crTiles"></div>
+    <div class="card section-gap"><h3 id="crPlanH"></h3><div class="kv" id="crPlan" style="margin-top:4px"></div></div>
     <div class="card coach"><div class="k" id="crCoachK"></div><div id="crCoach" style="font-size:18px;font-weight:600"></div></div>
     <button class="primary" id="crBtn"></button>
   </section>
@@ -537,6 +539,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     </div>
     <div id="introBox">
       <div class="chips" id="chips"></div>
+      <p class="why" id="pWhy" hidden></p>
       <p class="card intro" id="pIntro"></p>
     </div>
     <div class="stage" id="stage" hidden>
@@ -613,7 +616,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <p class="muted" id="suBigL"></p>
     <div class="cmp" id="suCmp"></div>
     <div class="field-card" id="suField" hidden></div>
-    <div class="card section-gap"><h3 id="suListH" style="margin-bottom:6px"></h3><ul class="res-list" id="suList"></ul></div>
+    <div class="card section-gap"><h3 id="suListH" style="margin-bottom:6px"></h3><p class="muted" id="suTopic" style="margin:0 0 6px" hidden></p><ul class="res-list" id="suList"></ul></div>
     <div class="card coach"><div class="k" id="suCoachK"></div><div id="suCoach" style="font-size:18px;font-weight:600"></div></div>
     <button class="primary" id="suBtn"></button>
     <button class="secondary" id="suSend"></button>
@@ -856,6 +859,7 @@ function renderWaitlist(){
 function finishOnboarding(){
   var first = !profile;
   profile = obDraft; store.set("profile", profile); store.set("obDraft", null);
+  if (!first) store.set("focus", null);   // ענה עכשיו מחדש: זה קובע
   if (first) nav("calibIntro"); else nav("profile");
 }
 
@@ -868,7 +872,8 @@ el("spBtn").addEventListener("click", function(){ if (profile) nav("home"); else
 
 function renderCalibIntro(){
   el("ciTitle").textContent = t("ci.title", {name:profile.name});
-  el("ciText").textContent = t("ci.text");
+  var k = topicKey();
+  el("ciText").textContent = t(k ? "ci.textTopic" : "ci.textAll", {pos:t("pos." + profile.pos), topic:k ? t("tp.you." + k) : ""});
   el("ciBtn").textContent = t("ci.btn");
   el("secsCalib")._sync();
 }
@@ -894,7 +899,16 @@ function renderCalibResult(){
   var line = ok >= 2 && avg != null && avg < 1.8 ? "cr.c.fast" : ok >= 2 ? "cr.c.good" : "cr.c.work";
   el("crCoach").textContent = t(line);
   el("crBtn").textContent = t("cr.btn");
+  var k = topicKey(), lv = levelTarget(), kv = el("crPlan"); kv.innerHTML = "";
+  el("crPlanH").textContent = t("cr.plan", {name:profile.name});
+  [[t("pr.pos"), t("cr.pos", {pos:t("pos." + profile.pos), n:index.filter(function(s){ return s.position === profile.pos; }).length})],
+   [t("cr.topic"), k ? topicText(k) : t("cr.mix")],
+   [t("pr.level"), t("cr.lv." + lv * 2)],
+   [t("pr.days"), t("pr.daysV", {n:profile.days})]].forEach(function(r){
+    var d = h("div"); d.appendChild(h("span", "", r[0])); d.appendChild(h("span", "", r[1])); kv.appendChild(d);
+  });
 }
+function topicText(k){ var n = topicCount(k); return t("tp.about." + k) + " · " + (n === 1 ? t("cr.one") : t("cr.many", {n:n})); }
 el("crBtn").addEventListener("click", function(){ nav("home"); });
 
 function tile(v, l){ var d = h("div", "tile"); d.appendChild(h("div", "v", v)); d.appendChild(h("div", "l", l)); return d; }
@@ -910,11 +924,11 @@ function renderHome(){
   var s = loadStreak(), done = s.last === today();
   el("badgeNum").textContent = s.count;
   el("badge").setAttribute("aria-label", t("ui.streakAria", {n:s.count}));
-  el("dailyK").textContent = t("ui.dailyKicker");
+  el("dailyK").textContent = t("home.for", {name:profile.name});
   el("dailyBig").textContent = t("ui.dailyTitle");
-  var focus = store.get("focus", null);
+  homePlan = planDaily();
   el("dailyMeta").textContent = done ? t("ui.dailyDone")
-    : focus ? t("home.dailyFocus", {n:DAILY_COUNT, topic:t("tag." + focus.tag)})
+    : homePlan.n ? t(homePlan.n === 1 ? "home.dailyTopic1" : "home.dailyTopic", {n:DAILY_COUNT, k:homePlan.n, topic:t("tp.about." + homePlan.topic)})
     : t("ui.dailyMeta", {n:DAILY_COUNT});
   el("dailyBtn").textContent = done ? t("ui.dailyAgain") : t("ui.dailyStart");
 
@@ -956,14 +970,15 @@ function attemptsBetween(fromDaysAgo, toDaysAgo){
 }
 
 function coachLine(){
-  var focus = store.get("focus", null);
-  if (focus) return t("home.coachFocus", {topic:t("tag." + focus.tag)});
+  var k = topicKey(), left = k ? topicCount(k, true) : 0;
+  if (left && matchTopic()) return t("home.coachMatch", {topic:t("tp.you." + k)});
   var thisWeek = avgRt(attemptsBetween(6, 0)), lastWeek = avgRt(attemptsBetween(13, 7));
   if (thisWeek != null && lastWeek != null){
     if (thisWeek < lastWeek - 0.05) return t("home.coachFaster", {a:lastWeek.toFixed(1), b:thisWeek.toFixed(1)});
     return t("home.coachSteady");
   }
-  if (profile.hard && profile.hard !== "unknown") return t("home.coachHard", {topic:t("ob.hard." + profile.hard)});
+  if (left) return t("home.coachHard", {topic:t("tp.you." + k)});
+  if (k) return t("home.coachSeen", {topic:t("tp.about." + k)});
   return t("home.coachHello");
 }
 
@@ -1017,30 +1032,66 @@ function renderHomeField(){
   box.appendChild(row);
 }
 
-el("dailyBtn").addEventListener("click", function(){ startSession("daily", pickDaily()); });
+el("dailyBtn").addEventListener("click", function(){
+  var p = homePlan || planDaily(); homePlan = null;
+  startSession("daily", p.ids); session.plan = p;
+});
 el("matchTodayBtn").addEventListener("click", function(){ startSession("warmup", pickWarmup()); });
 el("playedBtn").addEventListener("click", function(){ maStep = 0; maAns = {}; nav("match"); });
 
+// ---------- התאמה אישית: נושא, רמה, ולמה כל מצב נבחר ----------
+// הנושאים של כל מצב (topics) נבדקו אחד אחד ונמצאים ב־index.json
 var HARD_TAGS = {press:["press"], receiving:["receiving","press-resistance"], transition:["counter","transition","counter-press"], cross:["cross","box","far-post","marking"]};
 
-function pickDaily(){
-  var att = attempts(), last = {};
-  att.forEach(function(a){ last[a.id] = a; });
+// הנושא של השחקן: מה שאמר אחרי משחק בשבוע האחרון, ואם אין, מה שאמר בפתיחה
+function matchTopic(){
+  var f = store.get("focus", null), k = null;
+  if (!f) return null;
+  for (var i = 0; i < 7; i++) if (dayKey(daysAgo(i)) === f.at) k = Object.keys(HARD_TAGS).filter(function(x){ return HARD_TAGS[x][0] === f.tag; })[0];
+  return k || null;
+}
+function topicKey(){ return matchTopic() || (HARD_TAGS[profile.hard] ? profile.hard : null); }
+function onTopic(s, k){ return !!k && (s.topics || []).indexOf(k) >= 0; }
+function lastById(){ var last = {}; attempts().forEach(function(a){ last[a.id] = a; }); return last; }
+function topicCount(k, unseen){
+  var last = unseen ? lastById() : {};
+  return index.filter(function(s){ return s.position === profile.pos && onTopic(s, k) && !last[s.id]; }).length;
+}
+// רמת הפתיחה: מה שהשחקן אמר, ותיקון קטן לפי שלושת המצבים הראשונים
+function levelTarget(){
+  var v = {street:1, youth:2, academy:3}[profile.level] || 2;
+  var c = attempts().filter(function(a){ return a.kind === "calib"; }).slice(-3);
+  if (c.length === 3){
+    var ok = c.filter(function(a){ return a.ok; }).length, avg = avgRt(c);
+    if (ok <= 1) v -= 0.5; else if (avg != null && avg < 1.8) v += 0.5;
+  }
+  return Math.max(1, Math.min(3, v));
+}
+
+function planDaily(){
+  var last = lastById(), k = topicKey(), level = levelTarget(), n = 0;
   var mine = index.filter(function(s){ return s.position === profile.pos; });
-  var focus = store.get("focus", null);
-  var wanted = focus ? [focus.tag] : (HARD_TAGS[profile.hard] || []);
   function score(s){
     var a = last[s.id], v = Math.random();
     if (a && !a.ok) v += 3;          // טעה בו — חוזרים אליו
     else if (!a) v += 2;             // עוד לא ראה
     if (s.followUp && !(a && a.follow)) v += a ? 2 : 1;      // יש החלטה שנייה שעוד לא שיחק
     else if (a && a.ok && a.follow && !a.follow.ok) v += 2;  // טעה בהחלטה השנייה
-    if (s.tags && s.tags.some(function(tg){ return wanted.indexOf(tg) >= 0; })) v += 1.5;
+    if (onTopic(s, k)) v += 1.5;
+    v += 0.8 * (1 - Math.abs(s.difficulty - level) / 2);     // קרוב לרמה שלו
     return v;
   }
-  return mine.map(function(s){ return {id:s.id, v:score(s)}; })
-    .sort(function(a,b){ return b.v - a.v; }).slice(0, DAILY_COUNT).map(function(x){ return x.id; });
+  // הנושא של השחקן מקבל עד 4 מצבים באימון, והשאר נשארים מגוונים
+  var list = mine.map(function(s){ return {s:s, v:score(s), topic:onTopic(s, k)}; })
+    .sort(function(a,b){ return b.v - a.v; })
+    .filter(function(x){ return !x.topic || ++n <= DAILY_COUNT - 2; })
+    .slice(0, DAILY_COUNT);
+  var why = {};
+  list.forEach(function(x){ var a = last[x.s.id]; if (a && !a.ok) why[x.s.id] = "again"; else if (x.topic) why[x.s.id] = "topic"; });
+  return {ids:list.map(function(x){ return x.s.id; }), why:why, topic:k, n:list.filter(function(x){ return x.topic; }).length};
 }
+function pickDaily(){ return planDaily().ids; }
+var homePlan = null;   // האימון שמחכה בבית: נבחר פעם אחת, כדי שמה שכתוב עליו יהיה נכון
 
 function pickWarmup(){
   var att = attempts(), okIds = {};
@@ -1145,7 +1196,7 @@ function lineChart(pts){
 function renderProfile(){
   el("prTitle").textContent = profile.name;
   var kv = el("prKv"); kv.innerHTML = "";
-  [["pr.pos", t("pos." + profile.pos)], ["pr.level", t("ob.level." + profile.level)], ["pr.days", t("pr.daysV", {n:profile.days})]].forEach(function(r){
+  [["pr.pos", t("pos." + profile.pos)], ["pr.level", t("ob.level." + profile.level)], ["pr.topic", topicKey() ? topicText(topicKey()) : t("cr.mix")], ["pr.days", t("pr.daysV", {n:profile.days})]].forEach(function(r){
     var d = h("div"); d.appendChild(h("span", "", t(r[0]))); d.appendChild(h("span", "", r[1])); kv.appendChild(d);
   });
   el("prEdit").textContent = t("pr.edit");
@@ -1873,7 +1924,7 @@ function renderMatch(){
     var tag = (HARD_TAGS[maAns.hard] || [])[0];
     if (tag) store.set("focus", {tag:tag, at:today()});
     var c = h("div", "card section-gap");
-    c.appendChild(h("h2", "", tag ? t("ma.doneFocus", {topic:t("tag." + tag)}) : t("ma.done")));
+    c.appendChild(h("h2", "", tag ? t("ma.doneFocus", {topic:t("tp.about." + maAns.hard)}) : t("ma.done")));
     body.appendChild(c);
     var b = h("button", "primary", t("ma.home")); b.addEventListener("click", function(){ nav("home"); });
     body.appendChild(b);
@@ -1985,6 +2036,9 @@ function renderSummary(){
   var fd = store.get("field", null);
   if (fd && !fd.done) fieldCard(el("suField"), fd, t(fd.day === today() ? "fd.when" : "fd.same")); else el("suField").hidden = true;
   el("suListH").textContent = t("su.listH");
+  var tk = session && session.plan && session.plan.topic, tr = tk ? r.filter(function(x){ return index.some(function(s){ return s.id === x.id && onTopic(s, tk); }); }) : [];
+  el("suTopic").hidden = tr.length < 2;
+  if (tr.length > 1) el("suTopic").textContent = t("su.topic", {topic:t("tp.about." + tk), ok:tr.filter(function(x){ return x.ok; }).length, n:tr.length});
   var ul = el("suList"); ul.innerHTML = "";
   r.forEach(function(x){
     var li = h("li"), mk = h("span", "mk " + (x.ok ? "ok" : "no"), x.ok ? "✓" : "✗");
@@ -2038,7 +2092,7 @@ function layout(st, reserved){
   if (wide){ layoutWide(st); return; }
   var vw = Math.min(document.documentElement.clientWidth || 375, 560);
   var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  W = vw; H = Math.round(Math.max(220, vh - reserved));
+  W = vw; H = Math.round(Math.max(S && S.phase === "preview" ? 190 : 220, vh - reserved));
   frame();
   // לפני המהלך (ובמצבי הלוח) אין צורך בדשא מיותר סביב המגרש
   if (!(S && S.phase !== "preview" && st === el("stage"))){
@@ -2276,6 +2330,9 @@ function setup(data){
   el("pIntro").textContent = tS(sc.id + ".intro");
   el("introBox").hidden = false; el("introFoot").hidden = false;
   ["timer","scanBtn","options","prompt","caption","count"].forEach(function(id){ el(id).hidden = true; });
+  var plan = session && session.plan, w = plan && plan.why[sc.id];
+  el("pWhy").hidden = !w;
+  if (w) el("pWhy").textContent = w === "again" ? t("why.again") : t("why.topic", {topic:t("tp.about." + plan.topic)});
   buildIntro();
   buildOptions();
   nav("play");
