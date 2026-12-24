@@ -1263,7 +1263,9 @@ function makeVariant(d, on){
   var xs = [];
   v.entities.forEach(function(e){ if (!fixed(e.id)) e.track.forEach(function(p){ xs.push(mirror ? 1 - p[1] : p[1]); }); });
   var lo = Math.max(-0.04, 0.02 - Math.min.apply(null, xs)), hi = Math.min(0.04, 0.98 - Math.max.apply(null, xs));
-  var dx = lo <= hi ? rnd(lo, hi) : 0, dy = rnd(-0.01, 0.01);
+  var bs = freezeOf(v, "ball"), onLine = bs && (bs.x > 0.97 || bs.x < 0.03 || v.entities.some(function(e){ return e.id === "ball" && (e.track[0][1] > 0.97 || e.track[0][1] < 0.03); }));
+  // זריקת חוץ או קרן: הכדור נשאר על הקו
+  var dx = !onLine && lo <= hi ? rnd(lo, hi) : 0, dy = rnd(-0.01, 0.01);
   var jit = {};
   v.entities.forEach(function(e){ if (!key[e.id] && !fixed(e.id)) jit[e.id] = [rnd(-0.012, 0.012), rnd(-0.01, 0.01)]; });
   function tx(x, id){ var m = mirror ? 1 - x : x; if (id && fixed(id)) return m; return m + dx + (id && jit[id] ? jit[id][0] : 0); }

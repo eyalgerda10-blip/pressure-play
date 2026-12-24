@@ -437,6 +437,330 @@
       "position": "FB",
       "type": "marking",
       "difficulty": 3
+    },
+    {
+      "id": "cb-21",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-22",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-21",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "dm-22",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-21",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-22",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cb-23",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-24",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-25",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-26",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cb-27",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cb-28",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-29",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-30",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-31",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-32",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cb-33",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-34",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cb-35",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-36",
+      "position": "CB",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "cb-m5",
+      "position": "CB",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "cb-m6",
+      "position": "CB",
+      "type": "marking",
+      "difficulty": 3
+    },
+    {
+      "id": "dm-23",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-24",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "dm-25",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-26",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "dm-27",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "dm-28",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "dm-29",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-30",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-31",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "dm-32",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "dm-33",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-34",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-35",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-36",
+      "position": "DM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "dm-m5",
+      "position": "DM",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "dm-m6",
+      "position": "DM",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-23",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-24",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-25",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-26",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-27",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-28",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-29",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-30",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-31",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-32",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "fb-33",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-34",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-35",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-36",
+      "position": "FB",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "fb-m5",
+      "position": "FB",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "fb-m6",
+      "position": "FB",
+      "type": "marking",
+      "difficulty": 2
     }
   ]
 }
