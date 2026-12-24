@@ -40,6 +40,9 @@ p{margin:0;font-size:16px;color:var(--chalk);max-width:44ch}
 .stats span{font-size:13px;color:var(--muted)}
 #seen{font-size:14px;color:var(--muted)}
 #start{gap:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--chalk);font-weight:700;white-space:nowrap}
+.back:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 #start p{min-height:4.2em}
 #start [hidden],#result [hidden]{display:none}
 #seen:empty{display:none}
@@ -67,7 +70,7 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   <div id="tags"></div>
   <div id="hud"><div id="msg" role="status"></div></div>
   <section class="panel" id="start">
-    <h1 id="title">טוען…</h1>
+    <div class="top"><h1 id="title">טוען…</h1><a class="back" href="../app/?home=1">לאפליקציה</a></div>
     <div class="games" role="group" aria-label="מצב">
       <button data-game="pass" aria-pressed="true"></button>
       <button data-game="first" aria-pressed="false"></button>
@@ -109,6 +112,7 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   <h1>תסובב את הטלפון</h1>
   <p>על המגרש משחקים לרוחב.</p>
   <button class="main" id="turned">סובבתי</button>
+  <a class="back" href="../app/?home=1">חזרה לאפליקציה</a>
 </section>
 <script type="module" src="main.js?v=4"></script>
 </body>

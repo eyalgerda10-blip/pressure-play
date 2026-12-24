@@ -223,6 +223,18 @@ canvas{display:block;width:100%}
 .rules b{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:4px;
   background:var(--board-2);border:var(--dash);color:var(--marker);font-family:"Secular One",sans-serif;font-size:15px;font-weight:400}
 
+/* מבחן 3 דקות */
+.t-card{display:block;width:100%;height:auto;border-radius:4px}
+.t-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.t-rev{list-style:none;margin:0;padding:0}
+.t-rev li{border-bottom:1px solid rgba(242,239,230,.12);padding:10px 0}
+.t-rev li:last-child{border-bottom:0}
+.t-rev .r{display:flex;align-items:center;gap:10px;font-size:16px}
+.t-rev .tm{margin-inline-start:auto;color:var(--chalk-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.t-rev .w{margin:6px 0 0;font-size:15px;color:var(--chalk-muted)}
+.t-rev .w b{color:var(--chalk)}
+.t-steps{list-style:none;margin:18px 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:17px}
+
 /* חלון תוצאה */
 .sheet-wrap{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,16,11,.5)}
 .sheet{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:var(--board-2);border-top:6px solid var(--marker);
@@ -383,10 +395,12 @@ canvas{display:block;width:100%}
     </div>
     <h3 class="section-gap" id="modesH"></h3>
     <div class="modes">
+      <button class="mode" id="mTest"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6"/></svg></span><span><b id="mTestT"></b><span class="sub" id="mTestS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mPos"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span><b id="mPosT"></b><span class="sub" id="mPosS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mScan"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b id="mScanT"></b><span class="sub" id="mScanS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mRisk"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3-7 9-11 15-12"/><path d="M15 4l4 2-2 4"/><circle cx="12" cy="11" r="2.2" fill="#FFD23F"/></svg></span><span><b id="mRiskT"></b><span class="sub" id="mRiskS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mWeek"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span><b id="mWeekT"></b><span class="sub" id="mWeekS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="mode" id="m3d"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20L8 9h8l6 11z"/><path d="M5 14.5h14"/><circle cx="12" cy="4.5" r="1.8" fill="#FFD23F"/></svg></span><span><b id="m3dT"></b><span class="sub" id="m3dS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="card section-gap">
       <div class="row"><b id="wkK"></b><span class="spacer"></span><span class="muted" id="wkV"></span></div>
@@ -542,6 +556,27 @@ canvas{display:block;width:100%}
     <button class="secondary" id="suSend"></button>
   </section>
 
+  <!-- ============ מבחן 3 דקות ============ -->
+  <section id="s-testIntro" hidden>
+    <div class="top"><span></span><button class="x" id="tiClose"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h1 id="tiTitle"></h1>
+    <ul class="t-steps rules" id="tiRules"></ul>
+    <div style="font-weight:700" id="tiPosL"></div>
+    <div class="lvl-pick" id="tiPos" role="group" aria-labelledby="tiPosL"></div>
+    <button class="primary" id="tiBtn"></button>
+    <p class="muted" id="tiLast" style="margin-top:12px;text-align:center"></p>
+  </section>
+  <section id="s-testEnd" hidden>
+    <canvas class="t-card" id="teCard" width="1080" height="1080" role="img"></canvas>
+    <a class="primary wa" id="teWa" target="_blank" rel="noopener"></a>
+    <div class="t-acts"><button class="secondary" id="teImg" hidden></button><button class="secondary" id="teCopy"></button></div>
+    <div class="card coach"><div class="k" id="teCoachK"></div><div id="teCoach" style="font-size:18px;font-weight:600"></div><div class="muted" id="tePrev"></div></div>
+    <div class="card section-gap"><h3 id="teListH" style="margin-bottom:4px"></h3><ul class="t-rev" id="teList"></ul></div>
+    <button class="primary" id="teHome"></button>
+    <button class="secondary" id="teAgain"></button>
+    <p class="devnote" id="teNote"></p>
+  </section>
+
   <!-- ============ חימום נגמר ============ -->
   <section id="s-warmupDone" hidden style="text-align:center;padding-top:60px">
     <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>
@@ -639,9 +674,13 @@ function boot(){
     profile = store.get("profile", null);
     settings = store.get("settings", {fog:false, sound:true, secs:5});
     staticTexts();
+    var shared = /^(CB|DM|FB)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
+    if (shared){ openTest(shared[1], shared[2]); return; }
     var direct = new URLSearchParams(location.search).get("s");
     if (direct){ startSession("single", [direct]); return; }
     if (new URLSearchParams(location.search).get("dev")){ nav("dev"); return; }
+    // חזרה מהתלת ממד: ישר למסך הבית
+    if (profile && new URLSearchParams(location.search).get("home")){ history.replaceState(null, "", location.pathname); nav("home"); return; }
     nav("splash");
   }).catch(function(e){
     el("err").hidden = false;
@@ -661,7 +700,7 @@ function staticTexts(){
 }
 
 // ---------- ניווט ----------
-var SCREENS = ["q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","play","summary","warmupDone","match"];
+var SCREENS = ["testIntro","testEnd","q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","play","summary","warmupDone","match"];
 var TABBED = {home:1, progress:1, profile:1};
 function nav(name){
   SCREENS.forEach(function(s){ el("s-" + s).hidden = s !== name; });
@@ -1103,11 +1142,15 @@ function revealDay(){ return new Date().getDay() === 6; }   // שבת
 function renderModes(){
   var rec = records();
   el("modesH").textContent = t("modes.h");
+  el("m3dT").textContent = t("m3d.title"); el("m3dS").textContent = t("m3d.sub");
   ["pos", "scan", "risk"].forEach(function(k){
     var id = {pos:"Pos", scan:"Scan", risk:"Risk"}[k];
     el("m" + id + "T").textContent = t("q." + k + ".title");
     el("m" + id + "S").textContent = rec[k] ? t("q.best", {n:rec[k], total:Q_ROUNDS}) : t("q." + k + ".sub");
   });
+  var lastTest = store.get("tests", []).slice(-1)[0];
+  el("mTestT").textContent = t("ts.title");
+  el("mTestS").textContent = lastTest ? t("ts.last", {n:lastTest.score}) : t("ts.sub");
   el("mWeekT").textContent = t("wk.title");
   var w = store.get("weekly", null), done = w && w.week === weekKey();
   el("mWeek").disabled = !!(done && !revealDay());
@@ -1455,6 +1498,7 @@ function showModeEnd(o){
 el("meAgain").addEventListener("click", function(){ if (lastMode) startQ(lastMode); });
 el("meHome").addEventListener("click", function(){ nav("home"); });
 el("mWeek").addEventListener("click", startWeekly);
+el("m3d").addEventListener("click", function(){ location.href = "../pitch3d/"; });
 
 // ================= בדיקה לאייל + שליחה =================
 var WA_NUMBER = "972547661599";
@@ -1532,16 +1576,147 @@ function renderSend(){
 }
 el("sdNote").addEventListener("input", refreshSend);
 el("sdClose").addEventListener("click", function(){ nav("home"); });
-el("sdCopy").addEventListener("click", function(){
-  var msg = buildMessage(), done = function(){ el("sdCopy").textContent = t("sd.copied"); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(done, fallback); else fallback();
+function copyText(msg, btn){
+  function done(){ btn.textContent = t("sd.copied"); }
   function fallback(){
     var ta = document.createElement("textarea"); ta.value = msg; document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done(); } catch(e){ el("sdCopy").textContent = t("sd.copyFail"); }
+    var ok = false; try { ok = document.execCommand("copy"); } catch(e){}
     document.body.removeChild(ta);
+    if (ok) done(); else btn.textContent = t("sd.copyFail");
   }
-});
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(done, fallback); else fallback();
+}
+el("sdCopy").addEventListener("click", function(){ copyText(buildMessage(), el("sdCopy")); });
 el("suSend").addEventListener("click", function(){ openSend("attempts"); });
+
+// ================= מבחן 3 דקות =================
+// לכל עמדה שני מבחנים קבועים, כדי שמי שקיבל קישור יקבל בדיוק את אותם מצבים. לא משנים רשימה שכבר שותפה.
+// מהקל לקשה, בלי המצבים של המיון בפתיחה (חוץ משמירה אחת).
+var TESTS = {
+  CB:{A:["cb-13","cb-03","cb-16","cb-m1","cb-06","cb-12","cb-04","cb-m2","cb-08","cb-18"],
+      B:["cb-17","cb-20","cb-05","cb-m3","cb-07","cb-15","cb-19","cb-m4","cb-09","cb-10"]},
+  DM:{A:["dm-03","dm-09","dm-12","dm-m1","dm-04","dm-06","dm-15","dm-m4","dm-07","dm-10"],
+      B:["dm-14","dm-16","dm-11","dm-m2","dm-05","dm-13","dm-20","dm-m3","dm-08","dm-17"]},
+  FB:{A:["fb-09","fb-07","fb-15","fb-m1","fb-03","fb-13","fb-11","fb-m2","fb-18","fb-08"],
+      B:["fb-14","fb-17","fb-12","fb-m3","fb-04","fb-06","fb-19","fb-m4","fb-05","fb-10"]}
+};
+var TEST_MS = 5000, TEST_FULL_MS = 1500;   // כל החלטה: 5 שניות. עד שנייה וחצי מקבלים את כל נקודות המהירות
+var test = {pos:"CB", form:"A"}, testShared = null;
+
+function testPoints(r){   // נכון = 7 נקודות, מהירות מוסיפה עד 3. מהר ולא נכון = 0
+  if (!r.ok || r.rt == null) return 0;
+  return 7 + 3 * Math.max(0, Math.min(1, (TEST_MS - r.rt) / (TEST_MS - TEST_FULL_MS)));
+}
+function testLink(){ return location.origin + location.pathname + "?test=" + test.pos + "-" + test.form; }
+function nextForm(pos){
+  var mine = store.get("tests", []).filter(function(x){ return x.pos === pos; });
+  return mine.length && mine[mine.length - 1].form === "A" ? "B" : "A";
+}
+function openTest(pos, form){
+  testShared = form || null;                       // מי שבא מקישור משחק את המבחן שקיבל
+  test = {pos:pos, form:form || nextForm(pos)};
+  nav("testIntro");
+}
+function renderTestIntro(){
+  el("tiClose").setAttribute("aria-label", t("ui.close"));
+  el("tiTitle").textContent = t("ts.title");
+  var ul = el("tiRules"); ul.innerHTML = "";
+  ["ts.r1","ts.r2","ts.r3"].forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k))); ul.appendChild(li); });
+  el("tiPosL").textContent = t("ts.pos");
+  var box = el("tiPos"); box.innerHTML = "";
+  ["CB","DM","FB"].forEach(function(p){
+    var b = h("button", "", t("pos." + p)); b.setAttribute("aria-pressed", String(p === test.pos));
+    b.addEventListener("click", function(){ test = {pos:p, form:testShared || nextForm(p)}; renderTestIntro(); });
+    box.appendChild(b);
+  });
+  el("tiBtn").textContent = t("ts.start");
+  var last = store.get("tests", []).filter(function(x){ return x.pos === test.pos; }).slice(-1)[0];
+  el("tiLast").textContent = last ? t("ts.last", {n:last.score}) : "";
+}
+function leaveTest(){ if (profile) nav("home"); else nav("splash"); }
+
+function finishTest(){
+  var r = session.results, ok = r.filter(function(x){ return x.ok; }).length, all = store.get("tests", []);
+  var prev = all.filter(function(x){ return x.pos === test.pos; }).slice(-1)[0];
+  var res = {pos:test.pos, form:test.form, ok:ok, score:Math.round(r.reduce(function(s, x){ return s + testPoints(x); }, 0)), avg:avgRt(r), ts:Date.now()};
+  all.push(res); store.set("tests", all.slice(-50));
+  session.test = {res:res, prev:prev || null};
+  nav("testEnd");
+}
+function testMessage(){ return t("ts.msg", {n:session.test.res.score}) + "\n" + testLink(); }
+
+var testImage = null;
+function drawTestCard(){
+  var c = el("teCard"), g = c.getContext("2d"), r = session.results, res = session.test.res;
+  function txt(s, y, size, color, font){
+    g.font = (font || "400") + " " + size + "px " + (font ? '"Assistant"' : '"Secular One"') + ", system-ui, sans-serif";
+    g.fillStyle = color; g.fillText(s, 540, y);
+  }
+  g.setLineDash([]); g.textAlign = "center"; g.textBaseline = "alphabetic"; try { g.direction = "rtl"; } catch(e){}
+  g.fillStyle = "#1D4535"; g.fillRect(0, 0, 1080, 1080);
+  g.strokeStyle = "rgba(242,239,230,.13)"; g.lineWidth = 5;      // קווי מגרש ברקע
+  g.beginPath(); g.moveTo(40, 465); g.lineTo(1040, 465); g.stroke();
+  g.beginPath(); g.arc(540, 465, 250, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = "rgba(242,239,230,.6)"; g.lineWidth = 5; g.setLineDash([20, 14]); g.strokeRect(40, 40, 1000, 1000); g.setLineDash([]);
+  txt("PRESSURE", 135, 58, "#FFD23F");
+  txt(t("ts.card", {pos:t("pos." + res.pos)}), 205, 44, "#F2EFE6", "600");
+  txt(String(res.score), 555, 330, "#FFD23F");
+  txt(t("ts.of"), 640, 50, "#F2EFE6", "600");
+  r.forEach(function(x, i){                                       // ריבוע לכל מצב, מימין לשמאל
+    var X0 = 540 + (4.5 - i) * 88 - 36;
+    g.lineWidth = 5; g.strokeStyle = x.ok ? "#FFD23F" : "rgba(242,239,230,.55)";
+    if (x.ok){ g.fillStyle = "#FFD23F"; g.fillRect(X0, 710, 72, 72); } else g.strokeRect(X0 + 2.5, 712.5, 67, 67);
+  });
+  txt(t("ts.okN", {n:res.ok, total:r.length}), 870, 50, "#F2EFE6", "700");
+  if (res.avg != null) txt(t("ts.avg", {n:res.avg.toFixed(1)}), 935, 44, "#C5CFC3", "600");
+  c.setAttribute("aria-label", t("ts.aria", {n:res.score, ok:res.ok, total:r.length}));
+}
+function prepareTestImage(){
+  testImage = null; el("teImg").hidden = true;
+  if (!navigator.canShare || !window.File || !el("teCard").toBlob) return;
+  var mine = session;
+  el("teCard").toBlob(function(b){
+    if (!b || session !== mine) return;
+    var f = new File([b], "pressure.png", {type:"image/png"});
+    if (navigator.canShare({files:[f]})){ testImage = f; el("teImg").hidden = false; }
+  }, "image/png");
+}
+function renderTestEnd(){
+  var mine = session, r = session.results, res = session.test.res, prev = session.test.prev;
+  drawTestCard();
+  var fonts = document.fonts && document.fonts.load
+    ? Promise.all(['400 58px "Secular One"', '600 44px "Assistant"', '700 50px "Assistant"'].map(function(f){ return document.fonts.load(f, "אA1"); })) : Promise.resolve();
+  function ready(){ if (session !== mine) return; drawTestCard(); prepareTestImage(); }
+  fonts.then(ready, ready);
+  el("teWa").textContent = t("ts.send");
+  el("teWa").href = "https://wa.me/?text=" + encodeURIComponent(testMessage());
+  el("teImg").textContent = t("ts.img");
+  el("teCopy").textContent = t("sd.copy");
+  el("teCoachK").textContent = t("coach.k");
+  el("teCoach").textContent = t(res.ok >= 8 ? (res.avg < 2.5 ? "ts.c.fast" : "ts.c.good") : res.ok >= 5 ? "ts.c.base" : "ts.c.work");
+  el("tePrev").textContent = prev ? t("ts.prev", {n:prev.score}) : "";
+  el("teListH").textContent = t("ts.listH");
+  var ul = el("teList"); ul.innerHTML = "";
+  r.forEach(function(x){
+    var li = h("li"), row = h("div", "r res-list"), mk = h("span", "mk " + (x.ok ? "ok" : "no"), x.ok ? "✓" : "✗");
+    mk.setAttribute("role", "img"); mk.setAttribute("aria-label", x.ok ? t("ui.correct") : t("ui.wrong"));
+    row.appendChild(mk); row.appendChild(h("span", "", t(x.id + ".title")));
+    row.appendChild(h("span", "tm", x.rt == null ? t("ui.timeout") : (x.rt / 1000).toFixed(1)));
+    li.appendChild(row);
+    if (!x.ok){ var w = h("p", "w"); w.appendChild(h("b", "", x.right + ". ")); w.appendChild(document.createTextNode(x.why)); li.appendChild(w); }
+    ul.appendChild(li);
+  });
+  el("teHome").textContent = profile ? t("ma.home") : t("ts.join");
+  el("teAgain").textContent = t("ts.again");
+  el("teNote").textContent = t("ts.note");
+}
+el("mTest").addEventListener("click", function(){ openTest(profile.pos); });
+el("tiClose").addEventListener("click", leaveTest);
+el("tiBtn").addEventListener("click", function(){ startSession("test", TESTS[test.pos][test.form]); });
+el("teHome").addEventListener("click", function(){ if (profile) nav("home"); else startOnboarding(); });
+el("teAgain").addEventListener("click", function(){ openTest(test.pos); });
+el("teImg").addEventListener("click", function(){ if (testImage) navigator.share({files:[testImage]}).catch(function(){}); });
+el("teCopy").addEventListener("click", function(){ copyText(testMessage(), el("teCopy")); });
 
 // ================= סיכום משחק =================
 var MA = [
@@ -1590,8 +1765,8 @@ function next(){
   if (session && session.kind === "panel" && session.results.length && sc.followUp && !S.follow){ startFollow(performance.now(), true); return; }
   if (!queue.length){ endSession(); return; }
   var id = queue.shift();
-  var vary = session && (session.kind === "daily" || session.kind === "warmup");
-  getJSON("scenarios/" + id + ".json").then(function(d){ setup(makeVariant(d, vary)); }).catch(function(e){ alert(e.message); nav(profile ? "home" : "onboard"); });
+  var vary = session && (session.kind === "daily" || session.kind === "warmup"), mine = session;
+  getJSON("scenarios/" + id + ".json").then(function(d){ if (session === mine) setup(makeVariant(d, vary)); }).catch(function(e){ if (session !== mine) return; if (mine.kind === "test"){ el("tiLast").textContent = ""; nav("testIntro"); el("tiLast").textContent = t("ts.net"); return; } alert(e.message); nav(profile ? "home" : "onboard"); });
 }
 
 function endSession(){
@@ -1601,7 +1776,8 @@ function endSession(){
     var from = completeDaily();
     if (from != null) celebrate(from, from + 1, function(){ nav("summary"); });
     else nav("summary");
-  } else if (kind === "calib") nav("calibResult");
+  } else if (kind === "test") finishTest();
+  else if (kind === "calib") nav("calibResult");
   else if (kind === "warmup") nav("warmupDone");
   else if (kind === "weekly" || kind === "weeklyReview") nav("home");
   else if (kind === "panel") openSend("panel");
@@ -1612,6 +1788,7 @@ function quitSession(){
   queue = []; stopLoop(); el("sheetWrap").hidden = true;
   var kind = session ? session.kind : "single";
   session = null;
+  if (kind === "test"){ nav("testIntro"); return; }
   if (kind === "calib"){ nav("home"); return; }
   if (kind === "single"){ nav("dev"); return; }
   nav("home");
@@ -1620,13 +1797,20 @@ function quitSession(){
 function recordResult(){
   var r = {id:sc.id, pos:sc.position, tags:sc.tags || [], ok:S.choice === sc.correctOptionId, rt:S.rt, scans:S.fog ? S.scans : null,
            choice:S.choice, day:today(), ts:Date.now(), kind:session ? session.kind : "single"};
-  if (session) session.results.push(r);
+  if (session) session.results.push(session.kind === "test" ? testResult(r) : r);
   if (r.kind === "panel"){
     var pn = panelData(); pn.answers[sc.id] = {c:S.choice, ok:r.ok, rt:S.rt, dis:false}; store.set("panel", pn);
   }
   if (r.kind === "single") return;          // בדיקות לא נכנסות להתקדמות
   var all = attempts(); all.push(r); if (all.length > 2000) all = all.slice(-2000);
   store.set("attempts", all);
+}
+
+// במבחן ההסברים מחכים לסוף, אז שומרים אותם ליד התוצאה
+function testResult(r){
+  var right = optionById(sc.correctOptionId), x = JSON.parse(JSON.stringify(r));
+  x.right = t(right.labelKey); x.why = t(right.explainKey);
+  return x;
 }
 
 // ההחלטה השנייה נשמרת בתוך התוצאה של אותו תרחיש, ולא נספרת כתרחיש נוסף
@@ -1684,7 +1868,7 @@ function renderWarmupDone(){
 }
 el("wdBtn").addEventListener("click", function(){ nav("home"); });
 
-var RENDER = {send:renderSend, splash:renderSplash, onboard:renderOnboard, calibIntro:renderCalibIntro, calibResult:renderCalibResult, waitlist:renderWaitlist,
+var RENDER = {testIntro:renderTestIntro, testEnd:renderTestEnd, send:renderSend, splash:renderSplash, onboard:renderOnboard, calibIntro:renderCalibIntro, calibResult:renderCalibResult, waitlist:renderWaitlist,
   home:renderHome, progress:renderProgress, profile:renderProfile, dev:renderDev, summary:renderSummary, warmupDone:renderWarmupDone, match:renderMatch};
 
 // ================= מנוע התרחישים (מהנגן) =================
@@ -1714,6 +1898,9 @@ function actionBox(){
 // המגרש ממלא את כל הרוחב ואת הגובה הפנוי. אם צריך — זום על אזור הפעולה.
 function resize(){
   var reserved = S.phase === "preview" ? 330 : (sc.type === "marking" ? 162 : 220);
+  // במבחן מודדים את המקום שנשאר, כדי שהכפתור "מוכן" תמיד ייראה בלי גלילה
+  if (S.phase === "preview" && session && session.kind === "test")
+    reserved = Math.ceil(el("stage").getBoundingClientRect().top + window.scrollY + el("introFoot").offsetHeight) + 30;
   layout(el("stage"), reserved + (S.fog ? 62 : 0));
 }
 function layout(st, reserved){
@@ -1929,7 +2116,8 @@ function loop(now){
   }
   if (S.phase === "outcome" && now - S.oStart >= S.out.durationMs + 700){
     S.phase = "after";
-    if (!S.solution) openSheet(); else el("sheetWrap").hidden = false;
+    if (session && session.kind === "test") next();
+    else if (!S.solution) openSheet(); else el("sheetWrap").hidden = false;
   }
   el("hint").hidden = !(S.fog && S.scans === 0 && (S.phase === "run" || S.phase === "decide"));
   render(now);
@@ -1944,6 +2132,7 @@ function setup(data){
   var kind = session ? session.kind : "";
   if (kind !== "weekly") sc.decisionWindowMs = Math.round(mySecs() * 1000 * (sc.decisionWindowMs / 5000));
   if (kind === "weekly") sc.decisionWindowMs = 4000;
+  if (kind === "test"){ sc.decisionWindowMs = TEST_MS; S.fog = false; }   // אותם תנאים לכולם
   el("pTitle").className = "display"; el("pTitle").textContent = tS(sc.id + ".title");
   el("pIntro").textContent = tS(sc.id + ".intro");
   el("introBox").hidden = false; el("introFoot").hidden = false;
@@ -2011,6 +2200,7 @@ function buildIntro(){
   var secs = (sc.decisionWindowMs / 1000).toString().replace(".0", "");
   var items = [["1", t("ui.rule1")], ["2", sc.type === "marking" ? t("ui.rule2mark") : t("ui.rule2", {s:secs})], ["3", S.fog ? t("ui.rule3fog") : t("ui.rule3")]];
   var ul = el("rules"); ul.innerHTML = "";
+  if (session && session.kind === "test") items = [];
   items.forEach(function(it){ var li = h("li"); li.appendChild(h("b", "", it[0])); li.appendChild(h("span", "", it[1])); ul.appendChild(li); });
 }
 
