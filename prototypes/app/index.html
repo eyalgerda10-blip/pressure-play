@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1D4535">
 <meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pressure">
 <link rel="icon" href="data:,">
 <title>Pressure · אב טיפוס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -673,6 +676,8 @@ function boot(){
     T = res[0]; index = res[1].scenarios; principles = res[2];
     profile = store.get("profile", null);
     settings = store.get("settings", {fog:false, sound:true, secs:5});
+    // לבקש מהדפדפן לא למחוק את מה שנשמר
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
     staticTexts();
     var shared = /^(CB|DM|FB)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (shared){ openTest(shared[1], shared[2]); return; }
@@ -725,9 +730,17 @@ var OB = [
 ];
 var obStep = 0, obDraft = {};
 
-function startOnboarding(){ obStep = 0; obDraft = profile ? JSON.parse(JSON.stringify(profile)) : {}; nav("onboard"); }
+// תשובות פתיחה שעוד לא הושלמו נשמרות אחרי כל שאלה, כדי שיציאה באמצע לא תתחיל מהתחלה
+function savedDraft(){ var d = store.get("obDraft", null); return d && d.answers && d.answers.name && d.step > 0 && d.step < OB.length ? d : null; }
+function startOnboarding(){
+  var d = profile ? null : savedDraft();
+  obStep = d ? d.step : 0;
+  obDraft = profile ? JSON.parse(JSON.stringify(profile)) : d ? d.answers : {};
+  nav("onboard");
+}
 
 function renderOnboard(){
+  if (!profile) store.set("obDraft", {step:obStep, answers:obDraft});
   var steps = el("obSteps"); steps.innerHTML = "";
   OB.forEach(function(_, i){ steps.appendChild(h("i", i <= obStep ? "on" : "")); });
   var q = OB[obStep], body = el("obBody"); body.innerHTML = "";
@@ -782,13 +795,14 @@ function renderWaitlist(){
 
 function finishOnboarding(){
   var first = !profile;
-  profile = obDraft; store.set("profile", profile);
+  profile = obDraft; store.set("profile", profile); store.set("obDraft", null);
   if (first) nav("calibIntro"); else nav("profile");
 }
 
 function renderSplash(){
   el("spTag").textContent = t("sp.tag");
-  el("spBtn").textContent = profile ? t("sp.continue", {name:profile.name}) : t("sp.start");
+  var d = profile || (savedDraft() || {}).answers;
+  el("spBtn").textContent = d ? t("sp.continue", {name:d.name}) : t("sp.start");
 }
 el("spBtn").addEventListener("click", function(){ if (profile) nav("home"); else startOnboarding(); });
 
