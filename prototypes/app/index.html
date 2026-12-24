@@ -221,7 +221,7 @@ canvas{display:block;width:100%}
 .concealed{visibility:hidden}
 .scan{display:block;width:100%;min-height:56px;border:var(--dash);border-radius:4px;background:transparent;font-size:18px;font-weight:700;margin:0 0 10px}
 .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.options button{min-height:46px;border:var(--dash);background:var(--board-2);border-radius:4px;font-size:15px;font-weight:600;padding:4px 8px;line-height:1.2}
+.options button{min-height:46px;border:var(--dash);background:var(--board-2);border-radius:4px;font-size:15px;font-weight:600;padding:4px 8px;line-height:1.2;white-space:pre-line}
 .options button:active{background:var(--board-dark)}
 /* המקום של התשובות אף פעם לא ריק: לפני העצירה רואים מסגרות בלי טקסט, ואחרי הבחירה מה נבחר */
 .options.concealed{visibility:visible}
@@ -2354,6 +2354,25 @@ function buildOptions(){
   });
 }
 
+// תשובה אחת בשתי שורות ושלוש בשורה אחת בולטת ומסגירה. אם אחת נשברת, שוברים את כולן בערך באמצע.
+function evenOptions(){
+  var bs = Array.prototype.slice.call(el("options").querySelectorAll("button"));
+  function lines(b){
+    var g = document.createRange(), tops = {}; g.selectNodeContents(b);
+    Array.prototype.forEach.call(g.getClientRects(), function(r){ tops[Math.round(r.top)] = 1; });
+    return Object.keys(tops).length;
+  }
+  bs.forEach(function(b){ b.textContent = b.textContent.replace("\n", " "); });
+  var n = bs.map(lines);
+  if (Math.max.apply(null, n) < 2) return;
+  bs.forEach(function(b, i){
+    if (n[i] !== 1) return;
+    var x = b.textContent, mid = x.length / 2, at = -1;
+    for (var k = 0; k < x.length; k++) if (x[k] === " " && (at < 0 || Math.abs(k - mid) < Math.abs(at - mid))) at = k;
+    if (at > 0) b.textContent = x.slice(0, at) + "\n" + x.slice(at + 1);
+  });
+}
+
 // ---------- ההחלטה השנייה ("סגרו לך את זה, מה עכשיו?") ----------
 // followUp בתרחיש הוא המשך מרגע העצירה: מי זז, אפשרויות חדשות ותשובה נכונה. בונים ממנו תרחיש קצר ומריצים באותו מנוע.
 function startFollow(now, assumed){
@@ -2370,6 +2389,7 @@ function startFollow(now, assumed){
   el("sheetWrap").hidden = true;
   buildOptions();
   ["timer","options"].forEach(function(id){ el(id).hidden = false; el(id).classList.add("concealed"); });
+  evenOptions();
   el("timer").classList.remove("low"); el("timerBar").style.width = "100%";
   el("scanBtn").hidden = !S.fog;
   el("caption").hidden = true;
@@ -2407,6 +2427,7 @@ function startRun(){
   el("timer").hidden = false; el("timer").classList.add("concealed");
   var ans = sc.type === "marking" ? "prompt" : "options";
   el(ans).hidden = false; el(ans).classList.add("concealed");
+  if (ans === "options") evenOptions();
   el("scanBtn").hidden = !S.fog;
   S.phase = "countdown";
   if (session && session.kind === "weekly") store.set("weekly", {week:weekKey(), id:sc.id, ok:null});   // ניסיון אחד: נספר ברגע שמתחילים
@@ -2584,7 +2605,7 @@ function refit(){
   if (Q && !el("s-q").hidden && !el("qCard").hidden){ VT = VT0; VB = VB0; layout(el("qCard"), 330); }
   else if (!el("s-play").hidden && !el("stage").hidden){ resize(); render(performance.now()); }
 }
-window.addEventListener("resize", function(){ refit(); clearTimeout(refit.later); refit.later = setTimeout(refit, 350); });
+window.addEventListener("resize", function(){ refit(); evenOptions(); clearTimeout(refit.later); refit.later = setTimeout(function(){ refit(); evenOptions(); }, 350); });
 
 boot();
 })();
