@@ -1201,6 +1201,8 @@ function qItems(mode){
       if (d.type !== "decision") return;
       d.options.forEach(function(o){
         var thief = Object.keys(o.outcome.tracks).filter(function(k){ return entTeam(d, k) === "away"; })[0];
+        // שחקנים שנוספו כדי להשלים ל־11 (מזהה שמתחיל ב־x) רק זזים עם המשחק, ואם הראשון הוא כזה, אף אחד לא מנצל את הטעות
+        if (thief && thief.charAt(0) === "x") thief = null;
         if (o.outcome.kind === "good") items.push({d:d, optId:o.id, thief:null});
         else if (thief) items.push({d:d, optId:o.id, thief:thief});
       });

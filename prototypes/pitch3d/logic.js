@@ -25,11 +25,14 @@ export class Play {
     // "על מי לשמור": אין מי שלוחץ עליך, כולם ממשיכים לרוץ והזמן קבוע
     this.marking = sc.type === 'marking';
     if (this.marking) { this.presser = null; this.pressMs = 2600; return; }
-    // הלוחץ: היריב שלוקח את הכדור אם לא מחליטים; אם לא הוגדר, הקרוב ביותר.
+    // הלוחץ: היריב שרץ לסגור אם לא מחליטים; אם אין כזה, הקרוב ביותר. לכל שחקן יש מסלול, אבל הרוב רק זזים קצת
     const me = at(this.ents.me.track, this.T);
     const tr = sc.timeoutOutcome?.tracks || {};
     const near = ids => [...ids].sort((a, b) => meters(at(this.ents[a].track, this.T), me) - meters(at(this.ents[b].track, this.T), me))[0];
-    this.presser = near(this.away.filter(id => tr[id])) || near(this.away);
+    const runs = id => tr[id]?.[1] && meters(tr[id][0].slice(1), tr[id][1].slice(1)) / Math.max(.1, (tr[id][1][0] - tr[id][0][0]) / 1000) > 2.2;
+    const run = this.away.filter(runs), toBall = id => meters(tr[id][1].slice(1), at(tr.ball, tr[id][1][0]));
+    const got = tr.ball && run.filter(id => toBall(id) < 2).sort((a, b) => toBall(a) - toBall(b))[0];   // מי שהגיע לכדור
+    this.presser = got || near(run) || near(this.away.filter(id => tr[id])) || near(this.away);
     const from = at(this.ents[this.presser].track, this.T);
     this.pressTo = tr[this.presser]?.[1] ? tr[this.presser][1].slice(1) : [me[0], me[1] - .01];
     this.pressMs = Math.min(2600, Math.max(1100, meters(from, this.pressTo) / 5.2 * 1000));
@@ -112,7 +115,7 @@ export function mirror(sc) {
 // "תמונה בראש": על מי שואלים. שני חברים בכיוונים שונים, והיריב הכי קרוב אם ברור מי זה.
 export function memoryTargets(play, names, rnd = Math.random) {
   const me = play.live('me', play.T), pos = id => play.live(id, play.T), dir = id => bearing(me, pos(id));
-  const mates = play.home.filter(id => names[id] && id !== 'gk').map(id => [rnd(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const mates = play.home.filter(id => names[id] && id !== 'gk' && meters(pos(id), me) < 34).map(id => [rnd(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const near = [...play.away].sort((a, b) => meters(pos(a), me) - meters(pos(b), me));
   const clear = near.length > 1 && meters(pos(near[1]), me) - meters(pos(near[0]), me) > 1.5;
   const need = clear ? 2 : 3, out = [];

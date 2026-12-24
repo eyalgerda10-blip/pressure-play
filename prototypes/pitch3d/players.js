@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three.min.js';
-import { angleDiff } from './logic.js';
+import { angleDiff } from './logic.js?v=4';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -31,7 +31,7 @@ function kitMaterial(m, kit, skin, number) {
   const u = {
     uMask: { value: m.mask }, uNum: { value: numbers }, uSkin: { value: new THREE.Color(skin) },
     uShirt: { value: new THREE.Color(kit.shirt) }, uShorts: { value: new THREE.Color(kit.shorts) }, uSocks: { value: new THREE.Color(kit.socks) }, uNumCol: { value: new THREE.Color(kit.num) },
-    uGk: { value: kit === KITS.gk ? 1 : 0 },
+    uGk: { value: kit === KITS.gk || kit === KITS.gk2 ? 1 : 0 },
     uCell: { value: new THREE.Vector2((number - 1) % 8, 3 - ((number - 1) >> 3)) }
   };
   mat.onBeforeCompile = s => {
@@ -115,7 +115,7 @@ export class Player {
   start(kind, dir = 0) { if (kind === 'kick') this.kick = 1; else this.move = { kind, t: 0, dir }; }
   calm() { this.over = this.move = null; this.kick = 0; this.shift = 0; this.rig.position.y = 0; this.rig.quaternion.setFromAxisAngle(UP, Math.PI); }
   // x,z במטרים; ball כיוון הכדור ברדיאנים
-  update(x, z, dt, ball) {
+  update(x, z, dt, ball, seen = true, shadow = true) {
     if (this.last && dt > 0) {
       const dx = x - this.last[0], dz = z - this.last[1], v = Math.hypot(dx, dz) / dt;
       this.speed += (Math.min(v, 9) - this.speed) * Math.min(1, dt * 8);
@@ -124,7 +124,12 @@ export class Player {
     } else { this.speed = 0; this.head = ball; }
     this.last = [x, z];
     this.g.position.set(x + this.shift, 0, z); this.g.rotation.y = -this.head;
+    this.rig.visible = seen;
+    if (shadow !== this.shadow) { this.shadow = shadow; this.rig.traverse(o => { if (o.isSkinnedMesh) o.castShadow = shadow; }); }
     if (!this.g.visible) return;
+    if (!seen) {                                       // הזמן של התנועות ממשיך גם כשלא מסתכלים
+      if (this.over) this.over.t += dt; if (this.move) this.move.t += dt; this.kick = Math.max(0, this.kick - dt / .5); return;
+    }
     const w = {}, s = this.speed; let stride = 1.4;
     const dur = n => this.act[n].getClip().duration;
     if (s < 1.4) { w.idle = 1 - s / 1.4; w.walk = s / 1.4; stride = 1.4 * dur('walk'); }

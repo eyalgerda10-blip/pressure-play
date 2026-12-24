@@ -1,7 +1,8 @@
+// ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js';
-import { loadPlayers, Player, crowdAtlas } from './players.js';
-import { buildStadium } from './stadium.js';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=4';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=4';
+import { buildStadium } from './stadium.js?v=4';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -37,9 +38,12 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x06180a, transparent: true
 const DISC = { home: 0xf4f1e6, away: 0xd8322f, gk: 0x38a3c9, me: 0xffd23f }, discGeo = new THREE.CircleGeometry(1.25, 28);
 let discs = {};
 function pose(id, p, dt, ballP) {
-  // השוער זז על הקו לפי הכדור
-  const x = X(p) + (id === 'gk' ? Math.max(-1.6, Math.min(1.6, (ballP[0] - p[0]) * W * .1)) : 0);
-  players[id].update(x, Z(p), dt, bearing(p, ballP));
+  // מי שמחוץ למבט לא מצויר ולא מונפש, כדי ש־22 שחקנים ירוצו חלק בטלפון
+  const dx = X(p) - cam.position.x, dz = Z(p) - cam.position.z, far = Math.hypot(dx, dz), top = mode === 'replay' || mode === 'board';
+  const seen = top || far < 6 || Math.abs(angleDiff(Math.atan2(dx, -dz), yaw)) < halfFov + .2;
+  // השוערים זזים על הקו לפי הכדור
+  const x = X(p) + (id === 'gk' || id === 'gkA' ? Math.max(-1.6, Math.min(1.6, (ballP[0] - p[0]) * W * .1)) : 0);
+  players[id].update(x, Z(p), dt, bearing(p, ballP), seen, top || far < 32);
   discs[id].position.set(X(p), 2.4, Z(p));
 }
 
@@ -146,7 +150,7 @@ let game = 'pass', runId = 0, late = false, queuedAt = 0, quiz = null;
 /* ---------- משחק ---------- */
 let sc, play, T_, players = {}, rings = {}, pace = .62, mode = 'idle', t = 0, s = 0, yaw = 0, pitch = -.06, vel = 0;
 let scan, log = [], decided = null, queued = null, decideAt = 0, shouted = false, lastStep = 0, kicked = false, rep = null, tagEls = {};
-const NAMES = { gk: 'השוער', rb: 'המגן הימני', lb: 'המגן השמאלי', dm: 'הקשר האחורי', cb2: 'הבלם השני', cb1: 'הבלם השני', cm1: 'הקשר השמאלי', cm2: 'הקשר הימני', cbL: 'הבלם השמאלי', cbR: 'הבלם הימני', rw: 'הכנף הימני', st: 'החלוץ שלנו' };
+const NAMES = { gk: 'השוער', rb: 'המגן הימני', lb: 'המגן השמאלי', dm: 'הקשר האחורי', cb2: 'הבלם השני', cb1: 'הבלם השני', cm1: 'הקשר השמאלי', cm2: 'הקשר הימני', cbL: 'הבלם השמאלי', cbR: 'הבלם הימני', rw: 'הכנף הימני', lw: 'הכנף השמאלי', st: 'החלוץ שלנו' };
 const side = s => sc?.mirrored ? swapLR(s) : s;
 const txt = key => side(T_[key] || '');
 const name = id => game === 'mark' ? txt(`${sc.id}.opt.${id}`) || 'היריב' : side(NAMES[id] || 'החבר שלך');
@@ -223,15 +227,15 @@ function aim(id) {
 function aimStep() {
   if (queued) return aim(queued);
   if (game === 'memory' || late) return aim(null);
-  const me = play.live('me', Math.max(0, t)); let best = null, bd = .2;
-  for (const id of game === 'mark' ? sc.candidates : play.home) { const d = Math.abs(angleDiff(bearing(me, play.live(id, Math.max(0, t))), yaw)) + (id === aimed ? -.03 : 0); if (d < bd) { bd = d; best = id; } }
+  const me = play.live('me', Math.max(0, t)); let best = null, bd = .27;
+  for (const id of game === 'mark' ? sc.candidates : play.home) { const d = Math.abs(angleDiff(bearing(me, play.live(id, Math.max(0, t))), yaw)) + meters(me, play.live(id, Math.max(0, t))) * .002 + (id === aimed ? -.03 : 0); if (d < bd) { bd = d; best = id; } }
   aim(best);
 }
 
 function tapPlayer(px, py) {
   if (mode === 'quiz') return answer(px, py);
   if (mode !== 'live' || game === 'memory' || late) return;
-  let best = null, bd = 52; const v = new THREE.Vector3();
+  let best = null, bd = 66; const v = new THREE.Vector3();
   for (const id of game === 'mark' ? play.away : play.home) {
     const g = players[id].g.position;
     let d = Infinity;
@@ -239,6 +243,7 @@ function tapPlayer(px, py) {
       v.set(g.x, y, g.z).project(cam); if (v.z > 1) continue;
       d = Math.min(d, Math.hypot((v.x + 1) / 2 * SW - px, (1 - v.y) / 2 * SH - py));
     }
+    d += Math.hypot(g.x - cam.position.x, g.z - cam.position.z) * .35;   // שניים באותו כיוון: הקרוב יותר
     if (d < bd) { bd = d; best = id; }
   }
   if (!best) return;
@@ -528,19 +533,23 @@ $('replay').onclick = () => startReplay(decided, decided ? decided.outcome : sc.
 $('solve').onclick = () => { $('rTitle').textContent = 'הפתרון: ' + name(right().target); $('why').textContent = txt(right().explainKey); startReplay(right(), right().outcome, true); };
 
 /* ---------- טעינה ---------- */
-const files = {}, bags = {};
+const files = {};
 const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); };
 const file = id => files[id] ||= get(`../../content/scenarios/${id}.json`).catch(e => { delete files[id]; throw e; });
 const only = (new URLSearchParams(location.search).get('s') || '').replace(/[^\w-]/g, '');
-// שק מעורבב לכל מצב: אותו תרחיש לא חוזר עד שעברנו על כולם
+// שק מעורבב לכל מצב: אותו תרחיש לא חוזר עד שעברנו על כולם. נשמר במכשיר, כדי שגם אחרי רענון לא יתחילו מאותו מהלך
+const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+const LAST = 'pitch3d-last', BAG = g => 'pitch3d-bag-' + g;
 function draw() {
   const pool = GAMES[game].pool;
-  if (only && (pool.includes(only) || (pool === PASSES && !only.includes('-m')))) return only; let bag = bags[game];
-  if (!bag?.length) { bag = bags[game] = pool.map(id => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!played) { played = true; if (pool === PASSES) { bag = bags[game] = bag.filter(id => id !== 'cb-01').concat('cb-01'); return bag.pop(); } }   // מתחילים מהמהלך הקל
-    if (bag.length > 1 && bag.at(-1) === sc?.id) bag.reverse(); }
-  return bag.pop();
+  if (only && (pool.includes(only) || (pool === PASSES && !only.includes('-m')))) return only;
+  const last = store(LAST), kept = store(BAG(game));
+  let bag = (Array.isArray(kept) ? kept : []).filter(id => pool.includes(id) && id !== last);
+  if (!bag.length) bag = pool.filter(id => id !== last).map(id => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const id = bag.pop(); store(BAG(game), bag); store(LAST, id);
+  return id;
 }
-let busy = false, played = false;
+let busy = false;
 async function next() {
   if (busy) return; busy = true; sound();
   try {
@@ -550,7 +559,7 @@ async function next() {
   } catch (e) { console.error(e); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
   busy = false;
 }
-const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, cm2: 10 };
+const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, h_st: 9, cm2: 10, cm: 8, cb: 5, lw: 11, gkA: 1 };
 function setScenario(a) {
   if (!a.mirrored) a = structuredClone(a);
   for (const o of a.options) aimShot(o.outcome); aimShot(a.timeoutOutcome);
@@ -559,9 +568,9 @@ function setScenario(a) {
   players = {}; discs = {}; rings = {}; play = new Play(a);
   if (play.marking) a.options.forEach(o => { o.target = o.id; });
   a.entities.filter(e => e.id !== 'ball').forEach((e, i) => {
-    const p = players[e.id] = new Player(e.team, i, NUM[e.id] || (e.team === 'away' ? [2, 9, 11, 6, 7, 17, 8, 10, 4, 3, 5, 14][away++ % 12] : 12 + i));
+    const p = players[e.id] = new Player(e.id === 'gkA' ? 'gk2' : e.team, i, NUM[e.id] || (e.team === 'away' ? [2, 9, 11, 6, 7, 17, 8, 10, 4, 3, 5, 14][away++ % 12] : 12 + i));
     scene.add(p.g);
-    const d = discs[e.id] = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: DISC[e.team], toneMapped: false })); d.rotation.x = -Math.PI / 2; d.visible = false; scene.add(d);
+    const d = discs[e.id] = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: e.id === 'gkA' ? 0xe88a1a : DISC[e.team], toneMapped: false })); d.rotation.x = -Math.PI / 2; d.visible = false; scene.add(d);
     if (e.id !== 'me') rings[e.id] = ring(.85, 0xffd23f);
   });
   players.me.g.visible = false; sc = a;
