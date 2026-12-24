@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<script>
+// דפדפן שמכהה אתרים לבד (Samsung Internet, "ערכה כהה" בכרום) הפך את הצהוב לחום־אדום.
+// ההצהרות על עיצוב כהה עוצרות את זה בכרום. בגלקסי לא סומכים עליהן: משטח צהוב נכתב כשחור עם טקסט לבן,
+// צבעים שההכהיה לא נוגעת בהם, ומסנן צבע הופך אותם בחזרה לצהוב וכהה. הרקע מצויר בקנבס, שגם בו היא לא נוגעת.
+if (/SamsungBrowser/i.test(navigator.userAgent)){
+  document.documentElement.classList.add("sb");
+  document.addEventListener("DOMContentLoaded", function(){
+    document.body.insertAdjacentHTML("afterbegin", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sbMark" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-.886 0 0 0 1  0 -.659 0 0 .824  0 0 -.176 0 .247  0 0 0 1 0"/></filter></svg><canvas id="sbBack" width="1" height="1" aria-hidden="true"></canvas>');
+    var c = document.getElementById("sbBack").getContext("2d"); c.fillStyle = "#1D4535"; c.fillRect(0, 0, 1, 1);
+  });
+}
+</script>
 <meta name="theme-color" content="#1D4535">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
@@ -12,6 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+:root{color-scheme:only dark}
+@media (prefers-color-scheme:dark){:root{color-scheme:only dark}}
 /* צבעים מ־docs/design.md ("לוח טקטיקה") */
 :root{
   --board:#1D4535; --board-2:#24533F; --board-dark:#173A2C;
@@ -329,7 +344,11 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
 .p15{width:100%;max-width:360px;text-align:start;font-size:17px;margin-top:8px}
 .p15 label{font-weight:700}.p15 .field{margin-top:8px}
 #s-splash .logo{width:110px;height:110px}#s-splash .word{font-size:42px}#s-splash .primary{margin-top:18px}
-#p15send{animation:none;opacity:1;max-width:360px}
+#p15send,#p15again,#p15prev{animation:none;opacity:1;max-width:360px}
+/* גלקסי: ראו ההסבר בראש הקובץ */
+.sb .primary,.sb .steps i.on,.sb .choice[aria-pressed="true"],.sb .week i.on,.sb .record,.sb .panel-card .bar i,.sb .q-grade.good,.sb .lvl-pick button[aria-pressed="true"],.sb .cal i.on,.sb .badge.mark,.sb .hint,.sb .caption.good,.sb .timer>i,.sb .options.done button.right,.sb .chip.mark,.sb .dots i.on,.sb .res-list .mk.ok{background:#000;color:#fff;border-color:#000;filter:url(#sbMark)}
+.sb body{background:none}
+#sbBack{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 </style>
 </head>
 <body>
@@ -354,6 +373,8 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     </div>
     <button class="primary" id="spBtn"></button>
     <button class="secondary" id="p15send" hidden>לשליחת התשובות</button>
+    <button class="secondary" id="p15again" hidden>להתחיל מחדש</button>
+    <button class="secondary" id="p15prev" hidden>לשליחת התשובות מהפעם הקודמת</button>
   </section>
 
   <!-- ============ פתיחה ============ -->
@@ -801,6 +822,8 @@ function renderSplash(){
   el("spBtn").textContent = !left ? "לשליחת התשובות" : done ? "ממשיכים, נשארו " + left : "מתחילים";
   el("spBtn").disabled = !el("p15name").value.trim();
   el("p15send").hidden = !(done && left);
+  el("p15again").hidden = left > 0;
+  el("p15prev").hidden = !store.get("panelPrev", null);
 }
 function p15save(){ profile = {name:el("p15name").value.trim(), pos:"CB"}; store.set("profile", profile); }
 el("p15name").addEventListener("input", function(){ el("spBtn").disabled = !this.value.trim(); });
@@ -811,6 +834,13 @@ el("spBtn").addEventListener("click", function(){
   startSession("panel", left); sessionTotal = index.length;
 });
 el("p15send").addEventListener("click", function(){ p15save(); openSend("panel"); });
+// התחלה מחדש לא מוחקת: הסבב שהסתיים נשמר בצד, ועדיין אפשר לשלוח אותו
+el("p15again").addEventListener("click", function(){
+  var pn = panelData(); pn.note = store.get("note", "");
+  store.set("panelPrev", pn); store.set("panel", {answers:{}}); store.set("note", "");
+  p15save(); renderSplash(); startSession("panel", p15left()); sessionTotal = index.length;
+});
+el("p15prev").addEventListener("click", function(){ p15save(); openSend("panel", true); });
 
 function renderCalibIntro(){
   el("ciTitle").textContent = t("ci.title", {name:profile.name});
@@ -1548,10 +1578,11 @@ el("disNote").addEventListener("input", function(){
   var pn = panelData(), a = panelAnswer(pn); if (a){ a.n = this.value.trim(); store.set("panel", pn); }
 });
 
-var sendSource = "attempts";
+var sendSource = "attempts", sendPrev = false;
+function sendData(){ return sendPrev ? store.get("panelPrev", {answers:{}}) : panelData(); }
 function sendRows(){
   if (sendSource === "panel"){
-    var a = panelData().answers;
+    var a = sendData().answers;
     return index.filter(function(s){ return a[s.id]; }).map(function(s){ var x = a[s.id]; return {id:s.id, c:x.c, ok:x.ok, rt:x.rt, dis:x.dis, n:x.n, f:x.f}; });
   }
   var last = {};
@@ -1574,8 +1605,9 @@ function refreshSend(){
   el("sdPrev").textContent = msg;
   el("sdWa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
 }
-function openSend(source){
-  sendSource = source;
+function openSend(source, prev){
+  sendSource = source; sendPrev = !!prev;
+  el("sdNote").value = sendPrev ? sendData().note || "" : store.get("note", "");
   nav("send");
 }
 function renderSend(){
@@ -1592,8 +1624,10 @@ function renderSend(){
   el("sdPrevL").textContent = t("sd.preview");
   refreshSend();
 }
-el("sdNote").value = store.get("note", "");
-el("sdNote").addEventListener("input", function(){ store.set("note", this.value); refreshSend(); });
+el("sdNote").addEventListener("input", function(){
+  if (sendPrev){ var pn = sendData(); pn.note = this.value; store.set("panelPrev", pn); } else store.set("note", this.value);
+  refreshSend();
+});
 el("sdClose").addEventListener("click", function(){ nav("home"); });
 el("sdCopy").addEventListener("click", function(){
   var msg = buildMessage(), done = function(){ el("sdCopy").textContent = t("sd.copied"); };
