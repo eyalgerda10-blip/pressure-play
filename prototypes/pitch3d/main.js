@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=9';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=9';
-import { buildStadium } from './stadium.js?v=9';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=10';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=10';
+import { buildStadium } from './stadium.js?v=10';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -620,7 +620,7 @@ async function load() {
   const [a, b] = await Promise.all([file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
   if (a.type !== 'decision') throw new Error('only decision scenarios');
   T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a); lighten();
-  $('title').textContent = 'מה מתאמנים היום?'; pick('pass'); $('go').disabled = false;
+  $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;
 }
 let prev = performance.now();
 renderer.setAnimationLoop(() => { const n = performance.now(); const d = (n - prev) / 1000; prev = n; fitScreen(); step(Math.min(.2, d), d); });
