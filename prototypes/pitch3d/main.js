@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=5';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=5';
-import { buildStadium } from './stadium.js?v=5';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=6';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=6';
+import { buildStadium } from './stadium.js?v=6';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -483,24 +483,31 @@ function step(dt, real) {
   quality(real);
 }
 const SUN = new THREE.Vector3(-26, 48, 18);
-// מכשיר חלש: פעם בשנייה בודקים כמה זמן לוקחת תמונה רגילה (חציון, כדי שתקיעה אחת בטעינה לא תקלקל), ומורידים רמה לפי כמה שהוא איטי.
-// לרמה 3 ומעלה יורדים רק מתחת ל־22 תמונות בשנייה, ולרמה 5 רק אם גם רמה 4 לא הספיקה
-let took = [], span = 0;
+// פעם בשנייה בודקים כמה זמן לוקחת תמונה רגילה (חציון של לפחות 6), ומורידים רמה לפי כמה שהמכשיר איטי.
+// לרמה 3 ומעלה יורדים רק מתחת ל־22 תמונות בשנייה, ולרמה 5 רק אם גם רמה 4 לא הספיקה.
+// שתי השניות הראשונות אחרי הטעינה לא נספרות: גם מחשב חזק נתקע בהן לרגע.
+// אם רץ חלק 3 שניות ברצף, עולים רמה אחת. לרמה שכבר ירדנו ממנה חוזרים רק אחרי 10 שניות חלקות, ושלוש פעמים לכל היותר
+let took = [], span = 0, warm = 2, good = 0, best = level, tries = 3;
 function quality(dt) {
   if (document.hidden || dt > 2) { took = []; span = 0; return; }
+  if (warm > 0) { warm -= Math.min(dt, .35); return; }
   took.push(dt); span += dt;
-  if (span < 1 || took.length < 3) return;
+  if (span < 1 || took.length < 6) return;
   const mid = took.sort((a, b) => a - b)[took.length >> 1]; took = []; span = 0;
   let to = level;
   if (mid > .06 && level === 4) to = 5;
   else if (mid > .045 && level < 4) to = mid > .12 ? 4 : Math.min(4, level + (mid > .07 ? 2 : 1));
   else if (mid > .026 && level < 2) to = level + 1;
-  if (to !== level) { level = to; lighten(); layout(); }
+  good = mid < .019 ? good + 1 : 0;
+  if (to > level) best = level + 1;
+  else if (good >= 3 && level > best) to = level - 1;
+  else if (good >= 10 && level && !weak && tries) { tries--; to = best = level - 1; }
+  if (to !== level) { level = to; good = 0; lighten(); layout(); }
 }
 function lighten() {
-  if (level < 3) return;
-  if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  stadium?.plain(level === 5);
+  const size = level < 3 ? 2048 : 1024;
+  if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  stadium?.plain(level);
 }
 function eye(me) {
   cam.position.set(X(me), EYE, Z(me)); cam.rotation.set(pitch, -yaw, 0);

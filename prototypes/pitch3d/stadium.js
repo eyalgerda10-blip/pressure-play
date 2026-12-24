@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.min.js';
-import { W, L } from './logic.js?v=5';
-import { CROWD_COLS } from './players.js?v=5';
+import { W, L } from './logic.js?v=6';
+import { CROWD_COLS } from './players.js?v=6';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -147,7 +147,13 @@ export function buildStadium(scene, renderer, crowdTex) {
       }`
   });
   const crowd = new THREE.Mesh(geo, mat); crowd.frustumCulled = false; scene.add(crowd);
-  // מכשיר חלש: בלי חידוד מרחק, שהוא החלק היקר בציור הדשא. empty = גם בלי קהל
-  const plain = empty => { crowd.visible = !empty; scene.traverse(o => { for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData.blades]) if (t && t.anisotropy > 1) { t.anisotropy = 1; t.needsUpdate = true; } }); };
+  // מכשיר חלש: מרמה 3 בלי חידוד מרחק, שהוא החלק היקר בציור הדשא, וברמה 5 גם בלי קהל
+  let flat = false;
+  const plain = level => {
+    crowd.visible = level < 5;
+    if (flat === level > 2) return;
+    flat = level > 2;
+    scene.traverse(o => { for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData.blades]) if (t && (t.anisotropy > 1 || t.userData.sharp)) { t.userData.sharp ??= t.anisotropy; t.anisotropy = flat ? 1 : t.userData.sharp; t.needsUpdate = true; } });
+  };
   return { plain, count: geo.instanceCount, update(t, joy) { mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
 }
