@@ -624,7 +624,7 @@
    "outcome": {
     "kind": "bad",
     "captionKey": "cb-27.out.stay",
-    "durationMs": 1600,
+    "durationMs": 1750,
     "tracks": {
      "s": [
       [
@@ -633,9 +633,14 @@
        0.875
       ],
       [
-       800,
-       0.53,
-       0.92
+       900,
+       0.543,
+       0.904
+      ],
+      [
+       1500,
+       0.539,
+       0.915
       ]
      ],
      "ball": [
@@ -1091,7 +1096,7 @@
    "outcome": {
     "kind": "bad",
     "captionKey": "cb-27.out.close",
-    "durationMs": 1870,
+    "durationMs": 2000,
     "tracks": {
      "s": [
       [
@@ -1100,9 +1105,14 @@
        0.875
       ],
       [
-       820,
-       0.525,
-       0.93
+       1050,
+       0.536,
+       0.918
+      ],
+      [
+       1750,
+       0.533,
+       0.928
       ]
      ],
      "ball": [
@@ -1326,7 +1336,7 @@
  "timeoutOutcome": {
   "kind": "bad",
   "captionKey": "cb-27.out.timeout",
-  "durationMs": 1600,
+  "durationMs": 1750,
   "tracks": {
    "s": [
     [
@@ -1335,9 +1345,14 @@
      0.875
     ],
     [
-     800,
-     0.53,
-     0.92
+     900,
+     0.543,
+     0.904
+    ],
+    [
+     1500,
+     0.539,
+     0.915
     ]
    ],
    "ball": [

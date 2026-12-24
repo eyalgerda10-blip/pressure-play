@@ -140,7 +140,7 @@ button:focus-visible,input:focus-visible,label:focus-within,a:focus-visible{outl
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
 
 /* סרגל זמן החלטה */
-.secs{border:var(--dash);border-radius:4px;background:var(--board-2);padding:14px 16px;margin-top:16px}
+.secs{border:var(--dash);border-radius:4px;background:var(--board-2);padding:14px 16px;margin:16px 0}
 .secs .k{font-weight:700}
 .secs .val{font-family:"Secular One",sans-serif;font-size:40px;line-height:1.1;color:var(--marker);font-variant-numeric:tabular-nums}
 .secs .val small{font-family:"Assistant",sans-serif;font-size:18px;font-weight:600;color:var(--chalk)}
@@ -1387,6 +1387,50 @@ function qItems(mode){
   return pick(items, Q_ROUNDS);
 }
 
+// "צילום מגרש": רק חבר אחד פנוי. לכל חבר אחר נצמד יריב שלא קשור ללחץ על הכדור. רק במשחק הזה, המצב עצמו לא משתנה
+function oneFree(d, target){
+  var pos = {}, home = [], away = [];
+  d.entities.forEach(function(e){
+    pos[e.id] = freezeOf(d, e.id);
+    if (e.team === "home" && e.id !== target) home.push(e.id);
+    if (e.team === "away" && e.id.indexOf("gk") !== 0) away.push(e.id);
+  });
+  var top = {x:0.5, y:0}, pairs = [];
+  // מי שלוחץ על הכדור נשאר, חוץ ממי שקרוב מדי לחבר הפנוי
+  var press = away.slice().sort(function(a, b){ return meters(pos[a], pos.ball) - meters(pos[b], pos.ball); }).slice(0, Math.max(0, away.length - home.length));
+  press = press.filter(function(a){ return meters(pos[a], pos.ball) < 14 && meters(pos[a], pos[target]) > 9; });
+  function spot(h){   // צמוד, בצד של השער שלהם, ולא על הדרך של המסירה לחבר הפנוי
+    var p = pos[h], best = null;
+    for (var k = 0; k < 16; k++){
+      var a = k * Math.PI / 8, q = {x:p.x + Math.cos(a) * 3.8 / 68, y:p.y + Math.sin(a) * 3.8 / 105};
+      if (q.x < 0.02 || q.x > 0.98 || q.y < 0.02 || q.y > 0.98) continue;
+      var bad = (q.y - p.y) * 40 + Math.max(0, 8 - meters(q, pos[target])) * 6 + Math.max(0, 4 - offLane(q)) * 30 + Math.max(0, 5 - meters(q, pos.me)) * 6;
+      if (!best || bad < best.bad) best = {x:q.x, y:q.y, bad:bad};
+    }
+    return best;
+  }
+  function offLane(q){
+    var a = pos.ball, b = pos[target], vx = (b.x - a.x) * 68, vy = (b.y - a.y) * 105, wx = (q.x - a.x) * 68, wy = (q.y - a.y) * 105;
+    var u = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1)));
+    return Math.hypot(wx - vx * u, wy - vy * u);
+  }
+  home.forEach(function(h){ var q = spot(h); away.forEach(function(a){ if (press.indexOf(a) < 0) pairs.push({h:h, a:a, q:q, m:meters(pos[a], q)}); }); });
+  pairs.sort(function(x, y){ return x.m - y.m; });
+  var used = {}, put = {};
+  pairs.forEach(function(p){ if (used[p.h] || used[p.a]) return; used[p.h] = used[p.a] = 1; put[p.a] = p.q; });
+  d.entities.forEach(function(e){
+    if (put[e.id]){ e.track = [[0, put[e.id].x, put[e.id].y]]; return; }
+    // יריב שנשאר בלי תפקיד וקרוב מדי לחבר הפנוי: מתרחק ממנו
+    if (e.team !== "away" || e.id.indexOf("gk") === 0) return;
+    var z = pos[target], b = pos.ball, q = {x:pos[e.id].x, y:pos[e.id].y}, m = meters(q, z);
+    if (m < 9){ var f = 9 / Math.max(m, 0.5); q.x = z.x + (q.x - z.x) * f; q.y = z.y + (q.y - z.y) * f; }
+    // ולא עומד על הדרך מהכדור לחבר הפנוי
+    var nx = -(z.y - b.y) * 105, ny = (z.x - b.x) * 68, n = Math.hypot(nx, ny) || 1, side = ((q.x - b.x) * 68 * nx + (q.y - b.y) * 105 * ny) < 0 ? -1 : 1, off = offLane(q);
+    if (off < 3.4){ q.x += side * nx / n * (3.4 - off) / 68; q.y += side * ny / n * (3.4 - off) / 105; }
+    e.track = [[0, Math.max(0.03, Math.min(0.97, q.x)), Math.max(0.03, Math.min(0.97, q.y))]];
+  });
+}
+
 function startQ(mode){
   lastMode = mode;
   loadPool().then(function(){
@@ -1398,7 +1442,9 @@ function startQ(mode){
   }).catch(function(e){ alert(e.message); });
 }
 
-function scanLook(){ var v = +settings.scanSecs; return v >= 0.5 && v <= 5 ? v : 1.5; }
+// השניות נקבעות לפי הרמה. מי שמזיז את הסרגל בוחר לעצמו, עד שהוא מחליף רמה
+var LOOK_BY_LEVEL = {easy:4, mid:2, hard:1};
+function scanLook(){ var l = modeLevel("scan"), v = +settings.scanSecs; return settings.scanFor === l && v >= 0.5 && v <= 5 ? v : LOOK_BY_LEVEL[l]; }
 function scanLevel(v){ return v <= 1 ? t("q.scan.lvl.pro") : v <= 2 ? t("q.scan.lvl.normal") : t("q.scan.lvl.easy"); }
 function qSetup(){
   Q.state = "setup";
@@ -1416,6 +1462,7 @@ function qSetup(){
       settings.lvl = settings.lvl || {}; settings.lvl[Q.mode] = l; store.set("settings", settings);
       pickBox.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === b)); });
       note(l);
+      if (Q.mode === "scan"){ settings.scanFor = ""; store.set("settings", settings); scanSlider(); }
     });
     pickBox.appendChild(b);
   });
@@ -1431,7 +1478,7 @@ function scanSlider(){
   function show(v){ n.textContent = v; lvl.textContent = scanLevel(v); inp.setAttribute("aria-valuetext", t("sec.aria", {n:v})); }
   inp.setAttribute("aria-label", t("q.scan.setupK"));
   inp.value = scanLook(); show(scanLook());
-  inp.oninput = function(){ var v = +inp.value; show(v); settings.scanSecs = v; store.set("settings", settings); };
+  inp.oninput = function(){ var v = +inp.value; show(v); settings.scanSecs = v; settings.scanFor = modeLevel("scan"); store.set("settings", settings); };
   box.hidden = false;
 }
 
@@ -1441,11 +1488,13 @@ function qNext(){
   Q.i++;
   if (Q.i >= Q.items.length){ qEnd(); return; }
   var it = Q.items[Q.i]; sc = makeVariant(it.d, true);
+  if (Q.mode === "scan") oneFree(sc, it.target);
   // מה הנכון בגרסה הזו של המצב
   var cOpt = corOpt(sc);
   Q.cur = {ideal:cOpt.outcome.tracks.me ? trackEnd(cOpt.outcome.tracks.me) : null, target:it.target, thief:it.thief,
            opt:it.optId ? sc.options.filter(function(o){ return o.id === it.optId; })[0] : null};
   VT0 = VT = sc.view ? sc.view.top : 0.4; VB0 = VB = sc.view ? sc.view.bottom : 1.03;
+  el("qPitch").style.touchAction = Q.mode === "pos" ? "none" : "";   // גרירת השחקן לא גוללת את הדף
   S = {phase:"q", fog:false, choice:null, meAt:null, hideOthers:false, qDraw:null};
   Q.state = "ask"; Q.guess = null;
   var chips = el("qChips"); chips.innerHTML = "";
@@ -1505,8 +1554,12 @@ function qPointer(ev, type){
   var r = canvas.getBoundingClientRect(), pt = fromPx(ev.clientX - r.left, ev.clientY - r.top);
   if (Q.mode === "pos" && Q.state === "ask"){
     if (type === "down") Q.drag = true;
-    if (Q.drag){ S.meAt = pt; render(performance.now()); }
-    if (type === "up") Q.drag = false;
+    // השחקן נשאר בתוך המגרש שרואים, גם כשהאצבע יוצאת ממנו
+    if (Q.drag && type !== "cancel"){
+      S.meAt = {x:Math.max(0.02, Math.min(0.98, pt.x)), y:Math.max(Math.max(VT, 0) + 0.02, Math.min(Math.min(VB, 1) - 0.02, pt.y))};
+      render(performance.now());
+    }
+    if (type === "up" || type === "cancel") Q.drag = false;
   } else if (Q.mode === "scan" && Q.state === "guess" && type === "down"){
     qReveal(pt);
   } else if (Q.mode === "risk" && Q.state === "ask" && type === "down"){
@@ -1595,6 +1648,7 @@ el("qClose").addEventListener("click", function(){ qExit(); nav("home"); });
   c.addEventListener("pointerdown", function(e){ c.setPointerCapture && c.setPointerCapture(e.pointerId); qPointer(e, "down"); });
   c.addEventListener("pointermove", function(e){ qPointer(e, "move"); });
   c.addEventListener("pointerup", function(e){ qPointer(e, "up"); });
+  c.addEventListener("pointercancel", function(e){ qPointer(e, "cancel"); });
 })();
 el("mPos").addEventListener("click", function(){ startQ("pos"); });
 el("mScan").addEventListener("click", function(){ startQ("scan"); });
@@ -2161,10 +2215,10 @@ function drawPitch(){
   ctx.fillStyle = "rgba(242,239,230,.75)";
   ctx.beginPath(); ctx.arc(X(0.5), Y(0.8952), ctx.lineWidth * 1.3, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(X(0.5), Y(0.1048), ctx.lineWidth * 1.3, 0, Math.PI*2); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Y(0.8429)); ctx.clip();
-  ctx.beginPath(); ctx.arc(X(0.5), Y(0.8952), r, 0, Math.PI*2); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.beginPath(); ctx.rect(0, Y(0.1571), W, H); ctx.clip();
-  ctx.beginPath(); ctx.arc(X(0.5), Y(0.1048), r, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+  // הקשת של הרחבה: רק החלק שמחוץ לרחבה, לפי זוויות. חיתוך (clip) לא עבד באייפון ונראה שם עיגול שלם.
+  var arcA = Math.asin(Math.min(1, (Y(0.8952) - Y(0.8429)) / r));
+  ctx.beginPath(); ctx.arc(X(0.5), Y(0.8952), r, Math.PI + arcA, Math.PI * 2 - arcA); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(0.5), Y(0.1048), r, arcA, Math.PI - arcA); ctx.stroke();
 }
 
 function label(text, x, y, color){
@@ -2476,7 +2530,8 @@ function openSheet(){
   el("rScans").hidden = !S.fog;
   el("rScans").textContent = S.scans === 0 ? t("ui.noScan") : S.scans === 1 ? t("ui.scanOnce") : t("ui.scanMany", {n:S.scans});
   var chosen = S.choice ? optionById(S.choice) : null, right = optionById(sc.correctOptionId);
-  el("rWhy").textContent = ok ? tS(right.explainKey) : (chosen ? tS(chosen.explainKey) + " " : "") + tS(right.explainKey);
+  function dot(x){ return /[.!?]$/.test(x) ? x : x + "."; }   // שני הסברים אחד אחרי השני צריכים נקודה ביניהם
+  el("rWhy").textContent = ok ? dot(tS(right.explainKey)) : (chosen ? dot(tS(chosen.explainKey)) + " " : "") + dot(tS(right.explainKey));
   el("rStep").hidden = !S.follow;
   if (S.follow) el("rStep").textContent = t("fu.kicker") + (S.assumed ? "" : " · " + t("fu.firstOk"));
   var prin = S.follow ? sc.principle : principles[sc.id];
@@ -2596,10 +2651,12 @@ el("closeBtn").addEventListener("click", quitSession);
 // באייפון הגודל הנכון מגיע לפעמים רק אחרי שהסיבוב נגמר, לכן מסדרים שוב רגע אחר כך
 function refit(){
   if (!sc) return;
-  if (Q && !el("s-q").hidden && !el("qCard").hidden){ VT = VT0; VB = VB0; layout(el("qCard"), 330); }
+  if (Q && !el("s-q").hidden && !el("qCard").hidden){ VT = VT0; VB = VB0; layout(el("qCard"), 330); render(performance.now()); }   // שינוי גודל מוחק את הציור, לכן מציירים שוב
   else if (!el("s-play").hidden && !el("stage").hidden){ resize(); render(performance.now()); }
 }
 window.addEventListener("resize", function(){ refit(); evenOptions(); clearTimeout(refit.later); refit.later = setTimeout(function(){ refit(); evenOptions(); }, 350); });
+
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) refit(); });
 
 boot();
 })();

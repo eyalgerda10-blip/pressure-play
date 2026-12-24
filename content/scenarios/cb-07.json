@@ -553,7 +553,7 @@
    "outcome": {
     "kind": "bad",
     "captionKey": "cb-07.out.chest",
-    "durationMs": 1600,
+    "durationMs": 1750,
     "tracks": {
      "ball": [
       [
@@ -585,8 +585,13 @@
       ],
       [
        900,
-       0.52,
-       0.87
+       0.525,
+       0.857
+      ],
+      [
+       1500,
+       0.523,
+       0.872
       ]
      ],
      "xcb1": [
@@ -1158,7 +1163,7 @@
  "timeoutOutcome": {
   "kind": "bad",
   "captionKey": "cb-07.out.timeout",
-  "durationMs": 1600,
+  "durationMs": 1750,
   "tracks": {
    "ball": [
     [
@@ -1190,8 +1195,13 @@
     ],
     [
      900,
-     0.52,
-     0.87
+     0.525,
+     0.857
+    ],
+    [
+     1500,
+     0.523,
+     0.872
     ]
    ],
    "xcb1": [

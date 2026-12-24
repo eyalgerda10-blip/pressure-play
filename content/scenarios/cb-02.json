@@ -874,7 +874,7 @@
  "timeoutOutcome": {
   "kind": "bad",
   "captionKey": "cb-02.out.timeout",
-  "durationMs": 1600,
+  "durationMs": 1850,
   "tracks": {
    "st1": [
     [
@@ -884,8 +884,13 @@
     ],
     [
      600,
-     0.645,
-     0.82
+     0.639,
+     0.812
+    ],
+    [
+     1600,
+     0.628,
+     0.832
     ]
    ],
    "ball": [
