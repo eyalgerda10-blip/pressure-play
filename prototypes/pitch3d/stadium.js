@@ -1,6 +1,6 @@
 import * as THREE from './lib/three.min.js';
-import { W, L } from './logic.js?v=8';
-import { CROWD_COLS } from './players.js?v=8';
+import { W, L } from './logic.js?v=9';
+import { CROWD_COLS } from './players.js?v=9';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }

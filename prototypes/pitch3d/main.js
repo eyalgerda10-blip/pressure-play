@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=8';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=8';
-import { buildStadium } from './stadium.js?v=8';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=9';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=9';
+import { buildStadium } from './stadium.js?v=9';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');

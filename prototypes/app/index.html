@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<script>
+// דפדפן שמכהה אתרים לבד (Samsung Internet, "ערכה כהה" בכרום) הפך את הצהוב לחום־אדום.
+// ההצהרות על עיצוב כהה עוצרות את זה בכרום. בגלקסי לא סומכים עליהן: משטח צהוב נכתב כשחור עם טקסט לבן,
+// צבעים שההכהיה לא נוגעת בהם, ומסנן צבע הופך אותם בחזרה לצהוב וכהה. הרקע מצויר בקנבס, שגם בו היא לא נוגעת.
+if (/SamsungBrowser/i.test(navigator.userAgent)){
+  document.documentElement.classList.add("sb");
+  document.addEventListener("DOMContentLoaded", function(){
+    document.body.insertAdjacentHTML("afterbegin", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sbMark" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-.886 0 0 0 1  0 -.659 0 0 .824  0 0 -.176 0 .247  0 0 0 1 0"/></filter></svg><canvas id="sbBack" width="1" height="1" aria-hidden="true"></canvas>');
+    var c = document.getElementById("sbBack").getContext("2d"); c.fillStyle = "#1D4535"; c.fillRect(0, 0, 1, 1);
+  });
+}
+</script>
 <meta name="theme-color" content="#1D4535">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +27,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+:root{color-scheme:only dark}
+@media (prefers-color-scheme:dark){:root{color-scheme:only dark}}
 /* צבעים מ־docs/design.md ("לוח טקטיקה") */
 :root{
   --board:#1D4535; --board-2:#24533F; --board-dark:#173A2C;
@@ -203,7 +218,6 @@ canvas{display:block;width:100%}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 .timer{height:8px;background:var(--board-dark);border-radius:2px;overflow:hidden;margin:0 0 8px}
 .timer>i{display:block;height:100%;width:100%;background:var(--marker)}
-.timer.low>i{background:var(--chalk)}
 .concealed{visibility:hidden}
 .scan{display:block;width:100%;min-height:56px;border:var(--dash);border-radius:4px;background:transparent;font-size:18px;font-weight:700;margin:0 0 10px}
 .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -339,6 +353,10 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
   .fx.play .fx-flame,.fx.play .odo .old,.fx.play .odo .new,.fx.play .fx-text,.fx.play .fx-sub,.fx.play .primary,.fx.play .spark{animation-duration:.01s;animation-delay:0s}
 }
 .error{border:var(--dash);padding:14px;border-radius:4px;margin-top:20px}
+/* גלקסי: ראו ההסבר בראש הקובץ */
+.sb .primary,.sb .steps i.on,.sb .choice[aria-pressed="true"],.sb .week i.on,.sb .record,.sb .panel-card .bar i,.sb .q-grade.good,.sb .lvl-pick button[aria-pressed="true"],.sb .cal i.on,.sb .badge.mark,.sb .hint,.sb .caption.good,.sb .timer>i,.sb .options.done button.right,.sb .chip.mark,.sb .dots i.on,.sb .res-list .mk.ok{background:#000;color:#fff;border-color:#000;filter:url(#sbMark)}
+.sb body{background:none}
+#sbBack{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 </style>
 </head>
 <body>
