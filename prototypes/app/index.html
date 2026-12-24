@@ -247,6 +247,35 @@ canvas{display:block;width:100%}
 .stat{font-family:"Secular One",sans-serif;font-size:40px;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 
+/* מגרש על כל המסך. טלפון לאורך: הכותרת יורדת ברגע שהמהלך מתחיל, ונשאר רק כפתור היציאה מעל המגרש */
+#s-play.live .top{position:absolute;z-index:3;left:0;right:0;top:env(safe-area-inset-top,0px);padding:6px 10px;margin:0;pointer-events:none}
+#s-play.live .top .x{pointer-events:auto;margin-inline-start:auto;border-radius:4px;background:rgba(23,58,44,.82);flex-shrink:0}
+#s-play.live #pTitle:not(.ask){display:none}
+#s-play.live #pTitle.ask{background:rgba(23,58,44,.92);border-radius:4px;padding:6px 10px;margin-inline-end:8px}
+#s-play.live .stage{margin-top:-16px}
+#s-play.live .caption,#s-play.live .hint{top:62px}
+/* מחשב, או טלפון לרוחב: המגרש ממלא את הגובה ואת כל הרוחב, והתשובות בטור מימין */
+body.wide{--side:clamp(230px,27vw,380px)}
+body.wide #s-play,body.wide #s-q:has(#qCard:not([hidden])){position:fixed;z-index:12;top:0;bottom:0;right:0;width:var(--side);overflow:auto;background:var(--board);
+  display:flex;flex-direction:column;padding:12px calc(16px + env(safe-area-inset-right,0px)) 12px 16px}
+body.wide #s-play>*,body.wide #s-q>*{flex-shrink:0}
+body.wide #stage,body.wide #qCard{position:fixed;left:0;top:0;margin:0 !important}
+body.wide #s-play .top{position:static;padding:0;margin-bottom:6px;pointer-events:auto}
+body.wide #s-play #pTitle:not(.ask){display:block}
+body.wide #s-play #pTitle.ask{background:none;padding:0}
+body.wide #s-play .top .x{background:none}
+body.wide #s-play .caption,body.wide #s-play .hint{top:14px}
+body.wide .caption{left:0;right:0;margin:0 auto;width:min(520px,92%)}
+body.wide #s-play.live #timer{margin-top:auto}
+body.wide #s-play.live #options,body.wide #s-play.live #prompt{margin-bottom:auto}
+body.wide .options{grid-template-columns:1fr;gap:8px}
+body.wide .options button{min-height:clamp(44px,9vh,72px);font-size:clamp(15px,2.4vh,19px)}
+body.wide .sheet-wrap{align-items:stretch;justify-content:flex-start;background:none}
+body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px calc(16px + env(safe-area-inset-right,0px)) 16px 16px}
+@media (max-height:600px){.rules{display:none}}
+@media (max-height:480px){ body.wide .sheet h2{font-size:24px} body.wide .stat{font-size:28px} body.wide .q-prompt{font-size:17px}
+  body.wide .card.intro{font-size:16px;padding:10px 12px} body.wide #introFoot{position:sticky;bottom:0} body.wide .primary{min-height:48px;margin-top:8px}}
+
 /* סיכום */
 .prin{border-inline-start:4px solid var(--marker);padding:2px 12px;margin:12px 0 4px}
 .prin .k{font-size:13px;font-weight:700;color:var(--marker)}
@@ -1521,7 +1550,7 @@ function showModeEnd(o){
 el("meAgain").addEventListener("click", function(){ if (lastMode) startQ(lastMode); });
 el("meHome").addEventListener("click", function(){ nav("home"); });
 el("mWeek").addEventListener("click", startWeekly);
-el("m3d").addEventListener("click", function(){ location.href = "../pitch3d/"; });
+el("m3d").addEventListener("click", function(){ location.href = "../pitch3d/?app=1"; });
 
 // ================= בדיקה לאייל + שליחה =================
 var WA_NUMBER = "972547661599";
@@ -1983,15 +2012,22 @@ function actionBox(){
 }
 
 // המגרש ממלא את כל הרוחב ואת הגובה הפנוי. אם צריך — זום על אזור הפעולה.
+function isWide(){ var w = document.documentElement.clientWidth; return w >= 560 && w > window.innerHeight * 1.2; }
 function resize(){
-  var reserved = S.phase === "preview" ? 330 : (sc.type === "marking" ? 162 : 220);
-  // במבחן מודדים את המקום שנשאר, כדי שהכפתור "מוכן" תמיד ייראה בלי גלילה
-  if (S.phase === "preview" && session && session.kind === "test")
-    reserved = Math.ceil(el("stage").getBoundingClientRect().top + window.scrollY + el("introFoot").offsetHeight) + 30;
+  var live = S.phase !== "preview";
+  el("s-play").classList.toggle("live", live);
+  var reserved = !live ? 330 : (sc.type === "marking" ? 162 : 220) - 66;
+  // לפני המהלך מודדים את המקום שנשאר, כדי שהכפתור "מוכן" תמיד ייראה בלי גלילה
+  document.body.classList.toggle("wide", isWide());
+  if (!live)
+    reserved = Math.ceil(el("stage").getBoundingClientRect().top + window.scrollY + el("introFoot").offsetHeight) + 26;
   layout(el("stage"), reserved + (S.fog ? 62 : 0));
 }
 function layout(st, reserved){
   VT = VT0; VB = VB0;
+  var wide = isWide();
+  document.body.classList.toggle("wide", wide);
+  if (wide){ layoutWide(st); return; }
   var vw = Math.min(document.documentElement.clientWidth || 375, 560);
   var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   var availH = Math.max(220, vh - reserved);
@@ -2013,9 +2049,24 @@ function layout(st, reserved){
     VT -= up; VB = Math.min(1.06, VB + (extra - up));
     H = Math.round((VB - VT) * perY);
   }
-  R0 = Math.max(9, Math.min(18, PX * 0.028));
-  st.style.width = W + "px";
   st.style.marginInline = "calc((100% - " + W + "px) / 2)";
+  fit(st);
+}
+// מסך רחב: כל הגובה וכל הרוחב שליד טור התשובות. מה שמעבר לקווים הוא דשא
+function layoutWide(st){
+  var side = el(st === el("stage") ? "s-play" : "s-q").offsetWidth, spanY = VB - VT, box = actionBox();
+  W = document.documentElement.clientWidth - side; H = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
+  PX = Math.min(H / spanY * 68 / 105, W / Math.max(0.5, box.x1 - box.x0 + 0.14));
+  var spanX = W / PX, extra = H / (PX * 105 / 68) - spanY, up = Math.min(extra, Math.max(0, VT + 0.03));
+  VT -= up; VB += extra - up;
+  VL = spanX >= 1.04 ? 0.5 - spanX / 2 : Math.min(1.02 - spanX, Math.max(-0.02, (box.x0 + box.x1 - spanX) / 2));
+  VR = VL + spanX;
+  st.style.marginInline = "0";
+  fit(st);
+}
+function fit(st){
+  R0 = Math.max(9, Math.min(20, PX * 0.028));
+  st.style.width = W + "px";
   var dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.style.height = H + "px";
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -2047,14 +2098,15 @@ function drawPitch(){
   ctx.beginPath();
   ctx.moveTo(X(0.004), Y(0)); ctx.lineTo(X(0.004), Y(1));
   ctx.moveTo(X(0.996), Y(0)); ctx.lineTo(X(0.996), Y(1));
-  ctx.moveTo(0, Y(1)); ctx.lineTo(W, Y(1));
-  ctx.moveTo(0, Y(0.5)); ctx.lineTo(W, Y(0.5));
+  var x0 = Math.max(0, X(0.004)), x1 = Math.min(W, X(0.996));
+  ctx.moveTo(x0, Y(1)); ctx.lineTo(x1, Y(1));
+  ctx.moveTo(x0, Y(0.5)); ctx.lineTo(x1, Y(0.5));
   ctx.stroke();
   ctx.beginPath(); ctx.arc(X(0.5), Y(0.5), r, 0, Math.PI*2); ctx.stroke();
   ctx.strokeRect(X(0.2037), Y(0.8429), X(0.7963) - X(0.2037), Y(1) - Y(0.8429));
   ctx.strokeRect(X(0.3653), Y(0.9476), X(0.6347) - X(0.3653), Y(1) - Y(0.9476));
   ctx.strokeRect(X(0.4462), Y(1), X(0.5538) - X(0.4462), Y(1.02) - Y(1));
-  ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(x1, Y(0)); ctx.stroke();
   ctx.strokeRect(X(0.2037), Y(0), X(0.7963) - X(0.2037), Y(0.1571) - Y(0));
   ctx.strokeRect(X(0.3653), Y(0), X(0.6347) - X(0.3653), Y(0.0524) - Y(0));
   ctx.strokeRect(X(0.4462), Y(-0.02), X(0.5538) - X(0.4462), Y(0) - Y(-0.02));
@@ -2459,7 +2511,13 @@ el("scanBtn").addEventListener("click", scan);
 el("nextBtn").addEventListener("click", next);
 el("solBtn").addEventListener("click", showSolution);
 el("closeBtn").addEventListener("click", quitSession);
-window.addEventListener("resize", function(){ if (sc && !el("s-play").hidden && !el("stage").hidden){ resize(); render(performance.now()); } });
+// באייפון הגודל הנכון מגיע לפעמים רק אחרי שהסיבוב נגמר, לכן מסדרים שוב רגע אחר כך
+function refit(){
+  if (!sc) return;
+  if (Q && !el("s-q").hidden && !el("qCard").hidden){ VT = VT0; VB = VB0; layout(el("qCard"), 330); }
+  else if (!el("s-play").hidden && !el("stage").hidden){ resize(); render(performance.now()); }
+}
+window.addEventListener("resize", function(){ refit(); clearTimeout(refit.later); refit.later = setTimeout(refit, 350); });
 
 boot();
 })();

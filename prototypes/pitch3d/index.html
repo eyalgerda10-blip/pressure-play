@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#1D4535">
 <link rel="icon" href="data:,">
 <title>Pressure · על המגרש</title>
+<script>
+// הכניסה היא תמיד מהאפליקציה. קישור ישיר או סימנייה ישנה לכאן עוברים למסך הראשי
+if (!/[?&](app|s)=/.test(location.search) && !/\/app\//.test(document.referrer)) location.replace("../app/?home=1");
+else if (/[?&]app=/.test(location.search)) history.replaceState(null, "", location.pathname);
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
@@ -32,6 +37,8 @@ canvas{position:absolute;inset:0;display:block}
 .panel[hidden]{display:none}
 #start{top:0;bottom:0;right:0;width:min(400px,54%);padding:18px max(22px,env(safe-area-inset-right)) 18px 22px}
 #result{top:0;bottom:0;right:0;width:42%;max-width:420px;padding:14px max(18px,env(safe-area-inset-right)) 14px 18px;gap:9px}
+.tall #start{top:auto;left:0;width:auto;padding:20px 22px calc(20px + env(safe-area-inset-bottom))}
+.tall #result{top:auto;left:0;width:auto;max-width:none;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 h1,h2{font:400 26px/1.15 "Secular One",sans-serif;margin:0;text-wrap:balance}
 h2{font-size:22px}
 p{margin:0;font-size:16px;color:var(--chalk);max-width:44ch}
@@ -114,6 +121,6 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   <button class="main" id="turned">סובבתי</button>
   <a class="back" href="../app/?home=1">חזרה לאפליקציה</a>
 </section>
-<script type="module" src="main.js?v=7"></script>
+<script type="module" src="main.js?v=8"></script>
 </body>
 </html>

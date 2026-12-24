@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=7';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=7';
-import { buildStadium } from './stadium.js?v=7';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=8';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=8';
+import { buildStadium } from './stadium.js?v=8';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -73,11 +73,15 @@ const guessLines = [0, 1, 2].map(() => {
   o.position.y = .06; o.visible = false; scene.add(o); return o;
 });
 
-/* ---------- מסך: בטלפון שמוחזק לאורך מסובבים את הבמה לרוחב ---------- */
+/* ---------- מסך: התפריט תמיד ישר. על המגרש, בטלפון שמוחזק לאורך, מסובבים את הבמה לרוחב ---------- */
+const touch = matchMedia('(pointer:coarse)').matches;
+const upright = () => touch && innerHeight > innerWidth && innerWidth < 700;
+let onPitch = false, locked = false, seenW = 0, seenH = 0;
 let SW = 1, SH = 1, turned = false, halfFov = .75;
 function layout() {
-  const w = innerWidth, h = innerHeight;
-  turned = h > w && w < 700;
+  const w = seenW = innerWidth, h = seenH = innerHeight;
+  turned = onPitch && upright();
+  stage.classList.toggle('tall', !turned && h > w);
   SW = turned ? h : w; SH = turned ? w : h;
   stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
   stage.style.transform = turned ? `translateX(${w}px) rotate(90deg)` : '';
@@ -90,13 +94,16 @@ function layout() {
   const g = new THREE.CircleGeometry(26, 24, Math.PI / 2 - halfFov, halfFov * 2);
   g.rotateX(-Math.PI / 2); cone.geometry.dispose(); cone.geometry = g;
 }
-addEventListener('resize', layout);
-
-// מסך פתיחה: מבקש לסובב. נעלם לבד כשהמסך מסתובב, או בכפתור אם סיבוב המסך נעול
+// נבדק בכל תמונה ולא רק באירוע resize: באייפון הגודל הנכון מגיע לפעמים רק אחרי שהסיבוב נגמר
+function fitScreen() {
+  if (innerWidth === seenW && innerHeight === seenH) return;
+  layout(); if (!rotate.hidden && !upright()) enter();
+}
+// "תסובב" מופיע רק אחרי שלוחצים "למגרש". נעלם לבד כשהמסך מסתובב, או בכפתור אם סיבוב המסך נעול
 const rotate = $('rotate');
-const needTurn = () => { if (!turned) rotate.hidden = true; };
-addEventListener('resize', needTurn);
-$('turned').onclick = () => { rotate.hidden = true; };
+const enter = () => { rotate.hidden = true; onPitch = true; layout(); next(); };
+const leave = () => { onPitch = false; layout(); };
+$('turned').onclick = () => { locked = upright(); enter(); };
 const toStage = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 
 /* ---------- קול ---------- */
@@ -383,11 +390,12 @@ let camFrom = null;
 
 function topCamera(dt) {
   const v = sc.view || { top: 0, bottom: 1 }, cz = ((v.top + v.bottom) / 2 - .5) * L;
-  const depth = (v.bottom - v.top) * L + 6, usable = 1 - Math.min(420, SW * .42) / SW;
+  const depth = (v.bottom - v.top) * L + 6, tall = SH > SW;
+  const usable = tall ? 1 : 1 - Math.min(420, SW * .42) / SW, above = tall ? 1 - Math.min(230, SH * .4) / SH : 1;   // כמה מהמסך נשאר מחוץ לפאנל
   const tan = Math.tan(cam.fov * Math.PI / 360);
-  const h = Math.max(depth / 2 / tan, (W + 6) / 2 / (tan * cam.aspect * usable));
-  const shift = h * tan * cam.aspect * (1 - usable);       // הפאנל בצד ימין, אז המגרש זז שמאלה
-  const pos = new THREE.Vector3(shift, h, cz), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const h = Math.max(depth / 2 / (tan * above), (W + 6) / 2 / (tan * cam.aspect * usable));
+  const shift = h * tan * cam.aspect * (1 - usable);       // הפאנל בצד ימין, אז המגרש זז שמאלה. במסך לאורך הפאנל למטה, אז הוא זז למעלה
+  const pos = new THREE.Vector3(shift, h, cz + h * tan * (1 - above)), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   camFrom.k = Math.min(1, camFrom.k + dt / .9);
   const e = 1 - Math.pow(1 - camFrom.k, 4);
   cam.position.lerpVectors(camFrom.p, pos, e);
@@ -550,8 +558,9 @@ addEventListener('blur', () => keys.clear());
 const setPace = real => { pace = real ? 1 : .62; $('real').setAttribute('aria-pressed', real); $('calm').setAttribute('aria-pressed', !real); };
 $('calm').onclick = () => setPace(false);
 $('real').onclick = () => setPace(true);
-$('go').onclick = $('again').onclick = next;
-$('menu').onclick = () => { runId++; mode = 'idle'; joyTo = 0; crowdLevel(.18); clearBoard(); say(''); pitch = -.06; $('result').hidden = true; $('start').hidden = false; };
+$('go').onclick = () => { if (upright() && !locked) { sound(); rotate.hidden = false; } else enter(); };
+$('again').onclick = next;
+$('menu').onclick = () => { runId++; mode = 'idle'; joyTo = 0; crowdLevel(.18); clearBoard(); say(''); pitch = -.06; $('result').hidden = true; $('start').hidden = false; leave(); };
 function pick(g) {
   game = g; $('how').textContent = GAMES[g].how; $('again').textContent = 'עוד אחד';
   document.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g));
@@ -584,7 +593,7 @@ async function next() {
     const id = draw(), src = await file(id), flip = !!GAMES[game].flip && Math.random() < .5;
     if (src.id !== sc.id || !!sc.mirrored !== flip) setScenario(flip ? mirror(src) : src);
     begin();
-  } catch (e) { console.error(e); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
+  } catch (e) { console.error(e); leave(); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
   busy = false;
 }
 const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, h_st: 9, cm2: 10, cm: 8, cb: 5, lw: 11, gkA: 1 };
@@ -607,14 +616,14 @@ function setScenario(a) {
   for (const id in old.rings) { old.rings[id].removeFromParent(); old.rings[id].geometry.dispose(); old.rings[id].material.dispose(); }
 }
 async function load() {
-  layout(); rotate.hidden = !turned;
+  layout();
   const [a, b] = await Promise.all([file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
   if (a.type !== 'decision') throw new Error('only decision scenarios');
   T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a); lighten();
   $('title').textContent = 'מה מתאמנים היום?'; pick('pass'); $('go').disabled = false;
 }
 let prev = performance.now();
-renderer.setAnimationLoop(() => { const n = performance.now(); const d = (n - prev) / 1000; prev = n; step(Math.min(.2, d), d); });
+renderer.setAnimationLoop(() => { const n = performance.now(); const d = (n - prev) / 1000; prev = n; fitScreen(); step(Math.min(.2, d), d); });
 load().catch(err => { console.error(err); $('title').textContent = 'התרחיש לא נטען'; $('how').textContent = 'תבדוק את החיבור ותרענן את העמוד.'; });
 
 // לבדיקות אוטומטיות
