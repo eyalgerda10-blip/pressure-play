@@ -419,6 +419,11 @@ canvas{display:block;width:100%}
         <span id="playedL"></span>
       </button>
     </div>
+    <div class="card section-gap" id="useCard" hidden>
+      <b id="ucT"></b>
+      <p class="muted" id="ucX" style="margin:6px 0 12px"></p>
+      <button class="secondary" id="ucGo"></button>
+    </div>
     <div class="panel-card" id="panelCard">
       <div class="k" id="pcK"></div>
       <h3 id="pcT"></h3>
@@ -451,6 +456,7 @@ canvas{display:block;width:100%}
       <input type="range" min="3" max="20" step="1" dir="ltr">
       <div class="ends" dir="ltr"><span data-t="sec.hard"></span><span data-t="sec.easy"></span></div>
     </div>
+    <button class="secondary" id="prUse"></button>
     <h3 class="section-gap" id="prDevH"></h3>
     <p class="devnote" id="prDevNote"></p>
     <button class="secondary" id="prAll"></button>
@@ -678,7 +684,7 @@ function boot(){
     settings = store.get("settings", {fog:false, sound:true, secs:5});
     // לבקש מהדפדפן לא למחוק את מה שנשמר
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
-    staticTexts();
+    staticTexts(); loadUse();
     var shared = /^(CB|DM|FB)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (shared){ openTest(shared[1], shared[2]); return; }
     var direct = new URLSearchParams(location.search).get("s");
@@ -875,6 +881,7 @@ function renderHome(){
   renderHomeField();
   renderModes();
   renderPanelCard();
+  renderUseCard();
 }
 
 function practicedDays(){
@@ -1092,6 +1099,7 @@ function renderProfile(){
   el("setFogL").textContent = t("ui.fog"); el("setFog").checked = !!settings.fog;
   el("setSoundL").textContent = t("pr.sound"); el("setSound").checked = settings.sound !== false;
   el("secsProfile")._sync();
+  el("prUse").textContent = t("us.profile");
   el("prDevH").textContent = t("pr.dev");
   el("prDevNote").textContent = t("pr.devNote");
   el("prAll").textContent = t("pr.all");
@@ -1499,6 +1507,7 @@ function loadPool(){
 
 // ---------- מסך סוף מצב ----------
 function showModeEnd(o){
+  logUse("q");
   nav("modeEnd");
   el("meK").textContent = o.k;
   el("meBig").textContent = o.big;
@@ -1555,6 +1564,10 @@ function sendRows(){
   return index.filter(function(s){ return last[s.id]; }).map(function(s){ var x = last[s.id]; return {id:s.id, c:x.choice, ok:x.ok, rt:x.rt, dis:false, f:x.follow && {c:x.follow.choice, ok:x.follow.ok, rt:x.follow.rt}}; });
 }
 function buildMessage(){
+  if (sendSource === "use"){
+    var ul = useMessage(), un = el("sdNote").value.trim();
+    return (un ? ul.concat("", t("sd.noteHead"), un) : ul).join("\n");
+  }
   var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis || (r.f && r.f.dis); }).length;
   var lines = [t("sd.msgHead", {name:profile ? profile.name : "", pos:profile ? t("pos." + profile.pos) : ""}),
                t(sendSource === "panel" ? "sd.msgPanel" : "sd.msgTry", {n:rows.length, ok:ok}), ""];
@@ -1577,10 +1590,15 @@ function openSend(source){
 function renderSend(){
   var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis || (r.f && r.f.dis); }).length;
   el("sdTitle").textContent = t("sd.title");
-  el("sdText").textContent = t(sendSource === "panel" ? "sd.textPanel" : "sd.textTry");
+  el("sdText").textContent = t(sendSource === "use" ? "us.send" : sendSource === "panel" ? "sd.textPanel" : "sd.textTry");
   var tl = el("sdTiles"); tl.innerHTML = "";
+  if (sendSource === "use"){
+    var us = useStats();
+    tl.appendChild(tile(us.played + "/" + us.span, t("us.tDays"))); tl.appendChild(tile(String(us.s + us.r), t("us.tS")));
+  } else {
   tl.appendChild(tile(rows.length + "/" + index.length, t("sd.tAnswered")));
   tl.appendChild(tile(sendSource === "panel" ? String(dis) : ok + "/" + rows.length, t(sendSource === "panel" ? "sd.tDis" : "sd.tOk")));
+  }
   el("sdNoteL").textContent = t("sd.noteL");
   el("sdNote").placeholder = t("sd.notePh");
   el("sdWaL").textContent = t("sd.wa");
@@ -1602,6 +1620,59 @@ function copyText(msg, btn){
 }
 el("sdCopy").addEventListener("click", function(){ copyText(buildMessage(), el("sdCopy")); });
 el("suSend").addEventListener("click", function(){ openSend("attempts"); });
+
+// ================= מי חוזר לשחק =================
+// נשמר רק בטלפון של השחקן: באילו ימים שיחק וכמה. יוצא מהטלפון רק אם השחקן שולח את זה בעצמו.
+// לכל יום: s מצבים, d אימון יומי, t מבחן, q מצבי לוח, r סיבובים בתלת ממד (נרשם ב-pitch3d/main.js)
+function loadUse(){
+  var u = store.get("use", null) || {first:today(), days:{}};
+  if (!u.v){                                       // פעם אחת: מה ששוחק לפני שהספירה נוספה
+    u.v = 1;
+    attempts().forEach(function(a){
+      if (a.kind === "panel" || !a.day) return;
+      var d = u.days[a.day] = u.days[a.day] || {}; d.s = (d.s || 0) + 1;
+      if (dayDate(a.day) < dayDate(u.first)) u.first = a.day;
+    });
+    store.set("use", u);
+  }
+  return u;
+}
+function logUse(k){
+  var u = loadUse(), d = u.days[today()] = u.days[today()] || {};
+  d[k] = (d[k] || 0) + 1; store.set("use", u);
+}
+function dayDate(k){ var a = k.split("-"); return new Date(+a[0], a[1] - 1, +a[2], 12); }
+function useStats(){
+  var u = loadUse(), first = dayDate(u.first), since = Math.max(1, Math.round((dayDate(today()) - first) / 864e5) + 1);
+  var o = {first:first, since:since, span:Math.min(7, since), week:[], played:0, all:0, last:null, s:0, d:0, t:0, q:0, r:0};
+  Object.keys(u.days).forEach(function(k){
+    var x = u.days[k]; o.all++; if (!o.last || dayDate(k) > o.last) o.last = dayDate(k);
+    ["s","d","t","q","r"].forEach(function(n){ o[n] += x[n] || 0; });
+  });
+  for (var i = 0; i < o.span; i++){
+    var c = new Date(first); c.setDate(c.getDate() + i);
+    var on = !!u.days[dayKey(c)]; o.week.push(on); if (on) o.played++;
+  }
+  return o;
+}
+function useMessage(){
+  var o = useStats(), dm = function(d){ return d.getDate() + "." + (d.getMonth() + 1); };
+  var lines = [t("us.msgHead"), t("us.msgFirst", {d:dm(o.first)}), t("us.msgWeek", {n:o.played, total:o.span}),
+    o.week.map(function(x){ return x ? "\u2713" : "\u2717"; }).join(" ")];
+  if (o.since > 7) lines.push(t("us.msgAll", {n:o.all, total:o.since}));
+  if (o.last) lines.push(t("us.msgLast", {d:dm(o.last)}));
+  lines.push("", t("us.msgS", {n:o.s}), t("us.msgD", {n:o.d}), t("us.msgR", {n:o.r}), t("us.msgT", {n:o.t}), t("us.msgQ", {n:o.q}));
+  return lines;
+}
+function renderUseCard(){       // אחרי שבוע, ורק עד ששלחו
+  var o = useStats(), show = o.since >= 7 && o.all > 0 && !store.get("useSent", false);
+  el("useCard").hidden = !show;
+  if (!show) return;
+  el("ucT").textContent = t("us.title"); el("ucX").textContent = t("us.text"); el("ucGo").textContent = t("us.go");
+}
+el("ucGo").addEventListener("click", function(){ openSend("use"); });
+el("prUse").addEventListener("click", function(){ openSend("use"); });
+el("sdWa").addEventListener("click", function(){ if (sendSource === "use") store.set("useSent", true); });
 
 // ================= מבחן 3 דקות =================
 // לכל עמדה שני מבחנים קבועים, כדי שמי שקיבל קישור יקבל בדיוק את אותם מצבים. לא משנים רשימה שכבר שותפה.
@@ -1786,11 +1857,12 @@ function next(){
 function endSession(){
   var kind = session ? session.kind : "single";
   if (kind === "daily"){
+    logUse("d");
     assignField();
     var from = completeDaily();
     if (from != null) celebrate(from, from + 1, function(){ nav("summary"); });
     else nav("summary");
-  } else if (kind === "test") finishTest();
+  } else if (kind === "test"){ logUse("t"); finishTest(); }
   else if (kind === "calib") nav("calibResult");
   else if (kind === "warmup") nav("warmupDone");
   else if (kind === "weekly" || kind === "weeklyReview") nav("home");
@@ -1815,6 +1887,7 @@ function recordResult(){
   if (r.kind === "panel"){
     var pn = panelData(); pn.answers[sc.id] = {c:S.choice, ok:r.ok, rt:S.rt, dis:false}; store.set("panel", pn);
   }
+  if (r.kind !== "single" && r.kind !== "panel") logUse("s");
   if (r.kind === "single") return;          // בדיקות לא נכנסות להתקדמות
   var all = attempts(); all.push(r); if (all.length > 2000) all = all.slice(-2000);
   store.set("attempts", all);

@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=6';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=6';
-import { buildStadium } from './stadium.js?v=6';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=7';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=7';
+import { buildStadium } from './stadium.js?v=7';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -200,8 +200,13 @@ function clearBoard() {
 }
 function showBodies(on) { for (const id in players) if (id !== 'me') players[id].g.visible = on; ballMesh.visible = ballBlob.visible = on; }
 
+// ספירת סיבובים לסיכום השימוש של האפליקציה (app/index.html, loadUse). נשארת בטלפון
+function logRound() {
+  const n = new Date(), day = `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`, u = store('pressure.use') || { first: day, days: {} };
+  const d = u.days[day] ||= {}; d.r = (d.r || 0) + 1; store('pressure.use', u);
+}
 function begin() {
-  sound(); crowdLevel(.5); joyTo = 0;
+  logRound(); sound(); crowdLevel(.5); joyTo = 0;
   $('start').hidden = $('result').hidden = true;
   clearBoard(); const G = GAMES[game], run = ++runId;
   t = -G.pre; late = false; quiz = null; s = 0; vel = 0; pitch = -.06; decided = queued = null; shouted = kicked = false; log = []; rep = null;
