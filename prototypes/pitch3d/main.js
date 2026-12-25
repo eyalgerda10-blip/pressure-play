@@ -1,13 +1,14 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=10';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=10';
-import { buildStadium } from './stadium.js?v=10';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=11';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=11';
+import { buildStadium } from './stadium.js?v=11';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EYE = 1.68;
+// מצלמה מגוף שלישי, מאחורי השחקן ומעליו (בקשה של אייל, כמו ב-DLS). במטרים, tall = טלפון זקוף, menu = מסך הפתיחה
+const RIG = { tall: { back: 8, up: 8.5, ahead: 11, fov: 62 }, wide: { back: 8.5, up: 5.6, ahead: 10, fov: 50 }, menu: { back: 6.6, up: 2.9, ahead: -1.7 }, menuWide: { back: 6.6, up: 2.6, ahead: 4 } };
 const X = p => (p[0] - .5) * W, Z = p => (p[1] - .5) * L;
 
 /* ---------- סצנה ---------- */
@@ -47,7 +48,8 @@ function pose(id, p, dt, ballP) {
   const seen = top || far < 6 || Math.abs(angleDiff(Math.atan2(dx, -dz), yaw)) < halfFov + .2;
   // השוערים זזים על הקו לפי הכדור
   const x = X(p) + (id === 'gk' || id === 'gkA' ? Math.max(-1.6, Math.min(1.6, (ballP[0] - p[0]) * W * .1)) : 0);
-  players[id].update(x, Z(p), dt, bearing(p, ballP), seen, top || far < 32);
+  players[id].update(x, Z(p), dt, bearing(p, ballP), seen, top || far < 40, id === 'me' && mode === 'live' ? yaw : null);
+  players[id].g.scale.setScalar(top ? 1 : 1 + Math.max(0, Math.min(.4, (far - 16) / 55)));   // רחוקים מוגדלים מעט, כדי שיראו אותם בטלפון
   discs[id].position.set(X(p), 2.4, Z(p));
 }
 
@@ -73,22 +75,18 @@ const guessLines = [0, 1, 2].map(() => {
   o.position.y = .06; o.visible = false; scene.add(o); return o;
 });
 
-/* ---------- מסך: התפריט תמיד ישר. על המגרש, בטלפון שמוחזק לאורך, מסובבים את הבמה לרוחב ---------- */
-const touch = matchMedia('(pointer:coarse)').matches;
-const upright = () => touch && innerHeight > innerWidth && innerWidth < 700;
-let onPitch = false, locked = false, seenW = 0, seenH = 0;
-let SW = 1, SH = 1, turned = false, halfFov = .75;
+/* ---------- מסך: עובד בטלפון זקוף, בלי לסובב, וגם לרוחב ובמחשב ---------- */
+let seenW = 0, seenH = 0;
+let SW = 1, SH = 1, halfFov = .75;
 function layout() {
   const w = seenW = innerWidth, h = seenH = innerHeight;
-  turned = onPitch && upright();
-  stage.classList.toggle('tall', !turned && h > w);
-  SW = turned ? h : w; SH = turned ? w : h;
+  stage.classList.toggle('tall', h > w);
+  SW = w; SH = h;
   stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
-  stage.style.transform = turned ? `translateX(${w}px) rotate(90deg)` : '';
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(PIXELS[level] / (SW * SH)))); renderer.setSize(SW, SH);
   cam.aspect = SW / SH;
   const half = Math.tan(37.5 * Math.PI / 180);
-  cam.fov = Math.min(68, 2 * Math.atan(half / cam.aspect) * 180 / Math.PI);
+  cam.fov = Math.min(SH > SW ? RIG.tall.fov : RIG.wide.fov, 2 * Math.atan(half / cam.aspect) * 180 / Math.PI);
   halfFov = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect);
   cam.updateProjectionMatrix();
   const g = new THREE.CircleGeometry(26, 24, Math.PI / 2 - halfFov, halfFov * 2);
@@ -97,14 +95,8 @@ function layout() {
 // נבדק בכל תמונה ולא רק באירוע resize: באייפון הגודל הנכון מגיע לפעמים רק אחרי שהסיבוב נגמר
 function fitScreen() {
   if (innerWidth === seenW && innerHeight === seenH) return;
-  layout(); if (!rotate.hidden && !upright()) enter();
+  layout();
 }
-// "תסובב" מופיע רק אחרי שלוחצים "למגרש". נעלם לבד כשהמסך מסתובב, או בכפתור אם סיבוב המסך נעול
-const rotate = $('rotate');
-const enter = () => { rotate.hidden = true; onPitch = true; layout(); next(); };
-const leave = () => { onPitch = false; layout(); };
-$('turned').onclick = () => { locked = upright(); enter(); };
-const toStage = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 
 /* ---------- קול ---------- */
 // הקלטות אמיתיות (מקורות ורישיון: assets/snd/SOUNDS-LICENSE.md)
@@ -203,7 +195,7 @@ function resetBodies() { events = []; for (const id in players) { players[id].la
 function clearBoard() {
   aim(null); clearTags(); resetBodies(); for (const k in rings) rings[k].visible = false;
   guessLines.forEach(o => { o.visible = false; });
-  cone.visible = false; showBodies(true); players.me.g.visible = false; topView(false); press.style.opacity = 0;
+  cone.visible = false; showBodies(true); topView(false); press.style.opacity = 0;
 }
 function showBodies(on) { for (const id in players) if (id !== 'me') players[id].g.visible = on; ballMesh.visible = ballBlob.visible = on; }
 
@@ -214,7 +206,8 @@ function logRound() {
 }
 function begin() {
   logRound(); sound(); crowdLevel(.5); joyTo = 0;
-  $('start').hidden = $('result').hidden = true;
+  $('start').hidden = $('result').hidden = true; $('quit').hidden = false;
+  coach = !store(TAUGHT) && game === 'pass' ? { turned: 0, last: null } : null; $('hand').hidden = !coach;
   clearBoard(); const G = GAMES[game], run = ++runId;
   t = -G.pre; late = false; quiz = null; s = 0; vel = 0; pitch = -.06; decided = queued = null; shouted = kicked = false; log = []; rep = null;
   scan = new Scan(); mode = 'live';
@@ -222,10 +215,14 @@ function begin() {
   // שני חברים מבקשים כדור ביד מורמת. נבחרים באקראי מתוך האפשרויות, כך שזה לא רמז לתשובה
   calls = game === 'pass' || game === 'first' ? sc.options.filter(o => typeof o.target === 'string' && o.target !== 'gk').map(o => [Math.random(), o.target]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([, id], i) => ({ id, at: play.T * (.18 + i * .36) })) : [];
   say(game === 'memory' ? G.look : txt(sc.id + '.intro'));
-  if (game !== 'memory') setTimeout(() => { if (run === runId && mode === 'live' && !kicked && !queued) say(G.look); }, game === 'mark' ? 4200 : 1500);
+  if (coach) say('תחליק כדי להסתכל מסביב');
+  else if (game !== 'memory') setTimeout(() => { if (run === runId && mode === 'live' && !kicked && !queued) say(G.look); }, game === 'mark' ? 4200 : 1500);
 }
 
 function decide(target) {
+  scan.end();
+  if (target && game !== 'mark') players.me.start('kick');
+  if (target) scan.seen[target] = 1e3;   // מי שנגעת בו, ראית אותו
   decideAt = Math.max(t, play.T); decided = target ? choice(target) : null; s = 0; mode = 'after'; press.style.opacity = 0;
   aim(null); say('');
   if (target) game === 'mark' ? thump(420, .2, 0, .06) : hit(Math.random() < .5 ? 'kick' : 'kick2', .9, 0, .95 + Math.random() * .1);
@@ -271,7 +268,15 @@ function tapPlayer(px, py) {
   if (t < play.T) { queued = best; queuedAt = t; say('בנגיעה ראשונה: ' + name(best)); } else decide(best);
 }
 
+// פעם ראשונה: המהלך מחכה עד שמחליקים ומסתכלים, ורק אז הכדור יוצא
+const TAUGHT = 'pitch3d-taught'; let coach = null;
+function coachStep() {
+  if (coach.last !== null) coach.turned += Math.abs(angleDiff(yaw, coach.last)); coach.last = yaw;
+  if (coach.turned < 1.2 || drag) return;
+  coach = null; store(TAUGHT, 1); $('hand').hidden = true; say('יפה. עכשיו תיגע בחבר כדי למסור');
+}
 function liveStep(dt) {
+  if (coach) { scanStep(dt, 0, play.live('me', 0), play.live('ball', 0)); coachStep(); return aimStep(); }
   t += dt * 1000 * pace;
   const time = Math.max(0, t), me = play.live('me', time), ball = play.live('ball', time);
   if (game === 'mark') {
@@ -293,7 +298,7 @@ function liveStep(dt) {
   scanStep(dt, time, me, ball);
   const dir = bearing(me, play.live(play.presser, time)), rel = angleDiff(dir, yaw);
   const dist = meters(me, play.live(play.presser, time));
-  press.style.opacity = Math.max(0, Math.min(.85, (11 - dist) / 10));
+  press.style.opacity = Math.max(0, Math.min(.35, (11 - dist) / 14));
   if (dist < 22 && t - lastStep > 190) { lastStep = t; thump(70, Math.min(.5, 2.2 / dist), Math.sin(rel), .07); }
   if (t < lastStep) lastStep = t;
   // "גב!" כשהלוחץ מגיע מהצד שלא מסתכלים אליו כשמחכים לכדור
@@ -307,7 +312,7 @@ function liveStep(dt) {
   aimStep();
 }
 function scanStep(dt, time, me, ball) {
-  const others = play.home.concat(play.away).map(id => [id, play.live(id, time)]);
+  const others = play.home.concat(play.away).map(id => [id, play.live(id, time), onScreen(id)]);
   if (t < play.T || play.marking) scan.tick(yaw, me, ball, others, halfFov, dt * 1000);
   else scan.tick(yaw, me, bearingLock(me), others, halfFov, dt * 1000);
   log.push([t, yaw]);
@@ -327,7 +332,8 @@ const who = id => play.away.includes(id) ? 'היריב הכי קרוב אליך'
 function ask() { quiz.asked = performance.now(); say(`איפה היה ${who(quiz.ids[quiz.i])}? תיגע במקום`); }
 function answer(px, py) {
   if (quiz.shown) return;
-  const v = new THREE.Vector3(px / SW * 2 - 1, 1 - py / SH * 2, .5).unproject(cam).sub(cam.position);
+  const v = new THREE.Vector3(px / SW * 2 - 1, 1 - py / SH * 2, .5).unproject(cam).sub(cam.position), m = play.live('me', play.T);
+  if (v.y < 0) v.multiplyScalar(-cam.position.y / v.y).add(cam.position).sub(new THREE.Vector3(X(m), 0, Z(m)));   // הנקודה על הדשא, ביחס לשחקן
   const id = quiz.ids[quiz.i], dir = Math.atan2(v.x, -v.z), off = Math.abs(angleDiff(dir, bearing(play.live('me', play.T), play.live(id, play.T)))) * 180 / Math.PI;
   const ok = off <= 12;
   quiz.hits.push({ id, dir, off, ok, ms: performance.now() - quiz.asked }); quiz.shown = .001; vel = 0;
@@ -345,7 +351,7 @@ function quizStep(dt) {
 }
 function finishQuiz() {
   const h = quiz.hits, n = h.filter(x => x.ok).length, miss = h.filter(x => !x.ok);
-  mode = 'board'; say(''); showBodies(true); topView(true); players.me.g.visible = true; resetBodies(); crowdLevel(.35, .8); if (n === h.length) hit('swell', .7);
+  mode = 'board'; $('quit').hidden = true; say(''); showBodies(true); topView(true); players.me.g.visible = true; resetBodies(); crowdLevel(.35, .8); if (n === h.length) hit('swell', .7);
   joyTo = n === h.length ? 1 : 0;
   tag('me', 'אתה', 'me');
   const me = play.live('me', play.T);
@@ -360,16 +366,18 @@ function finishQuiz() {
 function stats(a, al, b, bl) { $('sTime').textContent = a; $('sTimeL').textContent = al; $('sScan').textContent = b; $('sScanL').textContent = bl; }
 
 function finish() {
-  mode = 'done'; joyTo = 0; crowdLevel(.35, 1.2);
+  mode = 'done'; $('quit').hidden = true; joyTo = 0; crowdLevel(.35, 1.2);
   const o = decided, good = o && o.id === sc.correctOptionId, out = o ? o.outcome : sc.timeoutOutcome;
   $('rTitle').textContent = o ? o.caption : txt(out.captionKey) || 'לא הפעם';
   $('why').textContent = o ? o.why : game === 'first' ? 'במצב הזה בוחרים כשהכדור עוד בדרך. תסתכל מסביב מוקדם יותר.' : game === 'mark' ? 'לקח לך יותר מדי זמן. ' + txt(right().explainKey) : 'לקח לך יותר מדי זמן. תחליט לפני שהכדור מגיע.';
   const ms = decideAt - play.T;
   const early = ((play.T - queuedAt) / 1000 / pace).toFixed(1) + ' שנ׳';
-  if (game === 'first') stats(o ? early : 'מאוחר', o ? 'לפני הכדור' : 'לא בחרת בזמן', scan.count, 'מבטים מסביב');
-  else stats(!o ? 'נגמר' : queued ? (game === 'mark' ? 'מוקדם' : 'נגיעה ראשונה') : (ms / 1000 / pace).toFixed(1) + ' שנ׳', 'זמן החלטה', scan.count, 'מבטים מסביב');
+  // תמיד מספרים שנמדדו מהמשחק עצמו, גם כשבחרו לפני שהכדור הגיע וגם כשנגמר הזמן (בקשה של אייל)
+  const when = game === 'mark' ? ['לפני העצירה', 'אחרי העצירה'] : ['לפני שהכדור הגיע', 'אחרי שהכדור הגיע'];
+  if (o && queued) stats(early, 'זמן החלטה, ' + when[0], scan.count, 'מבטים מסביב');
+  else stats((ms / 1000 / pace).toFixed(1) + ' שנ׳', o ? 'זמן החלטה, ' + when[1] : 'עברו בלי החלטה', scan.count, 'מבטים מסביב');
   const rt = right().target;
-  $('seen').textContent = scan.saw(rt) ? `${name(rt)} היה במבט שלך לפני שהחלטת.` : game === 'mark' ? `לא הסתכלת על ${name(rt)}.` : `${name(rt)} היה פנוי, ולא הסתכלת לשם.`;
+  $('seen').textContent = scan.saw(rt) ? o ? `${name(rt)} היה במבט שלך לפני שהחלטת.` : `${name(rt)} היה במבט שלך, אבל לא החלטת בזמן.` : game === 'mark' ? `לא הסתכלת על ${name(rt)}.` : `${name(rt)} היה פנוי, ולא הסתכלת לשם.`;
   $('solve').hidden = good; $('replay').hidden = false;
   $('result').hidden = false; say('');
   startReplay(o, out, false);
@@ -391,7 +399,7 @@ let camFrom = null;
 function topCamera(dt) {
   const v = sc.view || { top: 0, bottom: 1 }, cz = ((v.top + v.bottom) / 2 - .5) * L;
   const depth = (v.bottom - v.top) * L + 6, tall = SH > SW;
-  const usable = tall ? 1 : 1 - Math.min(420, SW * .42) / SW, above = tall ? 1 - Math.min(230, SH * .4) / SH : 1;   // כמה מהמסך נשאר מחוץ לפאנל
+  const usable = tall ? 1 : 1 - Math.min(420, SW * .42) / SW, above = tall ? 1 - Math.min($('result').offsetHeight || 230, SH * .55) / SH : 1;   // כמה מהמסך נשאר מחוץ לפאנל
   const tan = Math.tan(cam.fov * Math.PI / 360);
   const h = Math.max(depth / 2 / (tan * above), (W + 6) / 2 / (tan * cam.aspect * usable));
   const shift = h * tan * cam.aspect * (1 - usable);       // הפאנל בצד ימין, אז המגרש זז שמאלה. במסך לאורך הפאנל למטה, אז הוא זז למעלה
@@ -405,7 +413,11 @@ function topCamera(dt) {
 function drawAll(get, dt, flight = 0) {
   const b = get('ball');
   for (const id in players) pose(id, get(id), dt, b);
-  const x = X(b), z = Z(b), moved = Math.hypot(x - ballMesh.position.x, z - ballMesh.position.z);
+  let x = X(b), z = Z(b);
+  const top = mode === 'replay' || mode === 'board', mg = players.me.g.position, near = top ? 0 : Math.max(0, 1 - Math.hypot(x - mg.x, z - mg.z) / 1.4);
+  x += Math.sin(players.me.head) * .55 * near; z -= Math.cos(players.me.head) * .55 * near;   // הכדור לפני הרגליים ולא בתוך הגוף
+  mark.visible = meRing.visible = !top; mark.position.set(mg.x, 2.35 + (reduced ? 0 : Math.sin(performance.now() / 260) * .06), mg.z); meRing.position.set(mg.x, .035, mg.z);
+  const moved = Math.hypot(x - ballMesh.position.x, z - ballMesh.position.z);
   ballMesh.position.set(x, (mode === 'replay' || mode === 'board' ? 3 : .13) + flight, z); ballMesh.rotation.x -= moved * 4; ballBlob.position.set(x, .02, z);
   for (const k in rings) if (rings[k].visible) { const p = players[k].g.position; rings[k].position.set(p.x, .03, p.z); }
 }
@@ -421,12 +433,16 @@ function flight(out, ms) {
   return 0;
 }
 
+// הסימון של השחקן שלך
+const meRing = ring(.62, 0xffd23f), mark = new THREE.Mesh(new THREE.ConeGeometry(.15, .26, 4), new THREE.MeshBasicMaterial({ color: 0xffd23f, toneMapped: false }));
+mark.rotation.x = Math.PI; scene.add(mark);
 const pv = new THREE.Vector3();
+const onScreen = id => { const g = players[id].g.position; pv.set(g.x, 1, g.z).project(cam); return pv.z < 1 && Math.abs(pv.x) < .97 && Math.abs(pv.y) < .97; };
 function placeTags() {
   const placed = [];
   for (const id in tagEls) {
     const g = players[id].g.position, top = mode === 'replay' || mode === 'board';
-    pv.set(g.x, top ? 0 : 2.05, g.z).project(cam);
+    pv.set(g.x, top ? 0 : 2.05 * players[id].g.scale.y, g.z).project(cam);
     const off = pv.z > 1 || Math.abs(pv.x) > 1.05, e = tagEls[id];
     e.style.visibility = off ? 'hidden' : 'visible';
     const x = (pv.x + 1) / 2 * SW; let y = (1 - pv.y) / 2 * SH - (top ? 16 : 4);
@@ -463,7 +479,7 @@ function step(dt, real) {
     const want = bearing(get('me'), get('ball'));
     if (meters(get('me'), get('ball')) > 1.5) yaw += angleDiff(want, yaw) * Math.min(1, dt * 7);
     pitch += (-.04 - pitch) * dt * 4;
-    eye(get('me'));
+    eye(get('me'), get('ball'), dt);
     if (s > 450 && !msg.textContent) {
       say(decided ? decided.caption : txt(out.captionKey), out.kind === 'neutral' ? '' : out.kind);
       if (out.kind === 'good') { joyTo = 1; crowdLevel(.9, .2); hit('swell', .8); play.home.forEach((id, i) => { if (i % 2) players[id].gesture('cheer', 2.2); }); } else if (out.kind === 'bad' && !out.shot) hit('groan', .45);
@@ -522,20 +538,29 @@ function lighten() {
   if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   stadium?.plain(level);
 }
-function eye(me) {
-  cam.position.set(X(me), EYE, Z(me)); cam.rotation.set(pitch, -yaw, 0);
+// מאחורי השחקן ומעליו. אחרי ההחלטה המצלמה נגררת עם הכדור
+let follow = 0, shifted = 0;
+function eye(me, ball, dt = 0) {
+  follow = ball ? Math.min(1, follow + dt / 1.1) : 0;
+  const k = .72 * follow * follow * (3 - 2 * follow), fx = X(me) + (ball ? (X(ball) - X(me)) * k : 0), fz = Z(me) + (ball ? (Z(ball) - Z(me)) * k : 0);
+  const tall = SH > SW, idle = mode === 'idle', R = idle ? tall ? RIG.menu : RIG.menuWide : tall ? RIG.tall : RIG.wide;
+  const sx = Math.sin(yaw), sz = -Math.cos(yaw), lim = (v, m) => Math.max(-m, Math.min(m, v));
+  cam.position.set(lim(fx - sx * R.back, W / 2 + 7), R.up * (1 + (-.06 - pitch) * .9), lim(fz - sz * R.back, L / 2 + 6));
+  cam.lookAt(fx + sx * R.ahead, idle && !tall ? 1 : 0, fz + sz * R.ahead);
+  const sh = idle && !tall ? Math.round($('start').offsetWidth / 2) : 0;       // הפאנל בצד ימין, אז השחקן זז שמאלה
+  if (sh !== shifted) { shifted = sh; sh ? cam.setViewOffset(SW, SH, sh, 0, SW, SH) : cam.clearViewOffset(); }
 }
 
 /* ---------- קלט ---------- */
 let drag = null; const keys = new Set();
 const gl = $('gl');
 gl.addEventListener('pointerdown', e => {
-  const [x, y] = toStage(e); vel = 0; drag = { id: e.pointerId, x, y, x0: x, y0: y, at: performance.now(), last: performance.now(), far: 0 };
+  const x = e.clientX, y = e.clientY; vel = 0; drag = { id: e.pointerId, x, y, x0: x, y0: y, at: performance.now(), last: performance.now(), far: 0 };
   try { gl.setPointerCapture(e.pointerId); } catch {}
 });
 gl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
-  const [x, y] = toStage(e), now = performance.now(), dx = x - drag.x, k = 3.8 / Math.min(SW, 900);
+  const x = e.clientX, y = e.clientY, now = performance.now(), dx = x - drag.x, k = SH > SW ? 6 / Math.min(SW, 600) : 3.8 / Math.min(SW, 900);   // בטלפון זקוף חצי מסך מספיק כדי להסתכל אחורה
   drag.far = Math.max(drag.far, Math.hypot(x - drag.x0, y - drag.y0));
   if (mode === 'live' || (mode === 'quiz' && !quiz.shown)) { // התמונה הולכת עם האצבע (בקשה של אייל אחרי ניסיון באייפון)
     yaw -= dx * k; pitch = Math.max(-.7, Math.min(.25, pitch + (y - drag.y) * .002));
@@ -558,9 +583,9 @@ addEventListener('blur', () => keys.clear());
 const setPace = real => { pace = real ? 1 : .62; $('real').setAttribute('aria-pressed', real); $('calm').setAttribute('aria-pressed', !real); };
 $('calm').onclick = () => setPace(false);
 $('real').onclick = () => setPace(true);
-$('go').onclick = () => { if (upright() && !locked) { sound(); rotate.hidden = false; } else enter(); };
+$('go').onclick = next;
 $('again').onclick = next;
-$('menu').onclick = () => { runId++; mode = 'idle'; joyTo = 0; crowdLevel(.18); clearBoard(); say(''); pitch = -.06; $('result').hidden = true; $('start').hidden = false; leave(); };
+$('quit').onclick = $('menu').onclick = () => { runId++; $('quit').hidden = $('hand').hidden = true; coach = null; mode = 'idle'; joyTo = 0; crowdLevel(.18); clearBoard(); say(''); pitch = -.06; $('result').hidden = true; $('start').hidden = false; };
 function pick(g) {
   game = g; $('how').textContent = GAMES[g].how; $('again').textContent = 'עוד אחד';
   document.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g));
@@ -593,7 +618,7 @@ async function next() {
     const id = draw(), src = await file(id), flip = !!GAMES[game].flip && Math.random() < .5;
     if (src.id !== sc.id || !!sc.mirrored !== flip) setScenario(flip ? mirror(src) : src);
     begin();
-  } catch (e) { console.error(e); leave(); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
+  } catch (e) { console.error(e); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
   busy = false;
 }
 const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, h_st: 9, cm2: 10, cm: 8, cb: 5, lw: 11, gkA: 1 };
@@ -610,7 +635,7 @@ function setScenario(a) {
     const d = discs[e.id] = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: e.id === 'gkA' ? 0xe88a1a : DISC[e.team], toneMapped: false })); d.rotation.x = -Math.PI / 2; d.visible = false; scene.add(d);
     if (e.id !== 'me') rings[e.id] = ring(.85, 0xffd23f);
   });
-  players.me.g.visible = false; sc = a;
+  sc = a;
   // רק אחרי שהחדשים מוכנים מפנים את הישנים, כדי שהטלפון לא ייתקע
   for (const id in old.players) { old.players[id].dispose(); old.discs[id].removeFromParent(); old.discs[id].material.dispose(); }
   for (const id in old.rings) { old.rings[id].removeFromParent(); old.rings[id].geometry.dispose(); old.rings[id].material.dispose(); }

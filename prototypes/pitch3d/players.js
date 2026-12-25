@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three.min.js';
-import { angleDiff } from './logic.js?v=10';
+import { angleDiff } from './logic.js?v=11';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -115,7 +115,7 @@ export class Player {
   start(kind, dir = 0) { if (kind === 'kick') this.kick = 1; else this.move = { kind, t: 0, dir }; }
   calm() { this.over = this.move = null; this.kick = 0; this.shift = 0; this.rig.position.y = 0; this.rig.quaternion.setFromAxisAngle(UP, Math.PI); }
   // x,z במטרים; ball כיוון הכדור ברדיאנים
-  update(x, z, dt, ball, seen = true, shadow = true) {
+  update(x, z, dt, ball, seen = true, shadow = true, gaze = null) {   // gaze = לאן הראש מסתכל, אם לא לכדור
     if (this.last && dt > 0) {
       const dx = x - this.last[0], dz = z - this.last[1], v = Math.hypot(dx, dz) / dt;
       this.speed += (Math.min(v, 9) - this.speed) * Math.min(1, dt * 8);
@@ -159,7 +159,7 @@ export class Player {
     }
     if (this.move && this.move.kind !== 'trap') return;
     // הראש עוקב אחרי הכדור
-    const to = Math.max(-1.15, Math.min(1.15, angleDiff(ball, this.head)));
+    const to = Math.max(-1.15, Math.min(1.15, angleDiff(gaze ?? ball, this.head)));
     this.look += (to - this.look) * Math.min(1, dt * 6);
     this.turn('Bip01_Neck', UP, -this.look * .4); this.turn('Bip01_Head', UP, -this.look * .5);
     if (this.kick > 0) {

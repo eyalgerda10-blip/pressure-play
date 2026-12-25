@@ -64,16 +64,29 @@ export const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // 0 = לכיוון השער של היריב, חיובי = ימינה
 export const bearing = (from, to) => Math.atan2((to[0] - from[0]) * W, -(to[1] - from[1]) * L);
 
-// מבט = הראש יצא מאזור הכדור (מעל 50 מעלות) וחזר או המשיך; סופרים כניסות בלבד
+// מבט מסביב = השחקן הזיז את המבט הצידה מהכדור ועצר להסתכל, או הציץ וחזר. כל כיוון חדש הוא מבט נוסף.
+// סופרים רק תזוזה של השחקן עצמו: אם הכדור זז והמבט נשאר במקום, זה לא מבט
 export class Scan {
-  constructor() { this.count = 0; this.away = false; this.seen = {}; }
+  constructor() { this.count = 0; this.seen = {}; this.prev = null; this.home(); }
+  home() { this.away = false; this.peak = this.still = this.moved = 0; this.last = null; }
+  look(yaw) { this.count++; this.last = yaw; this.moved = 0; }
+  fresh(yaw) { return this.away && this.moved > .5 && (this.last === null || Math.abs(angleDiff(yaw, this.last)) > .6); }
   tick(yaw, me, ball, others, halfFov, dt) {
-    const off = Math.abs(angleDiff(yaw, bearing(me, ball)));
-    if (!this.away && off > .87) { this.away = true; this.count++; }
-    else if (this.away && off < .6) this.away = false;
-    for (const [id, p] of others)
-      if (Math.abs(angleDiff(yaw, bearing(me, p))) < halfFov * .92) this.seen[id] = (this.seen[id] || 0) + dt;
+    const off = Math.abs(angleDiff(yaw, bearing(me, ball))), turn = this.prev === null ? 0 : Math.abs(angleDiff(yaw, this.prev));
+    this.prev = yaw; this.moved += turn;
+    this.still = turn < .00025 * dt ? this.still + dt : 0;          // פחות מ־15 מעלות בשנייה: המבט עצר
+    if (off > .6) {
+      this.away = true; this.peak = Math.max(this.peak, off);
+      if (this.still >= 90 && this.fresh(yaw)) this.look(yaw);
+    } else if (this.away && off < .45) {
+      if (this.last === null && this.peak > .8 && this.moved > .5) this.count++;   // הצצה מהירה בלי לעצור
+      this.home();
+    }
+    for (const [id, p, shown] of others)
+      if (shown ?? Math.abs(angleDiff(yaw, bearing(me, p))) < halfFov * .92) this.seen[id] = (this.seen[id] || 0) + dt;
   }
+  // בחרו באמצע תנועה: גם המבט האחרון נספר
+  end() { if (this.prev !== null && this.fresh(this.prev)) this.look(this.prev); }
   saw(id) { return (this.seen[id] || 0) >= 120; }
 }
 
