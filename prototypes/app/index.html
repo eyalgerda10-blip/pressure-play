@@ -156,6 +156,10 @@ button:focus-visible,input:focus-visible,label:focus-within,a:focus-visible{outl
 .q-grade.bad{background:rgba(10,24,18,.92);color:var(--chalk);border:var(--dash)}
 .q-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .q-actions.one{grid-template-columns:1fr}
+.q-opts{margin-bottom:8px}
+.q-opts button{min-height:54px;font-size:17px;font-weight:700}
+.q-grade.low{top:auto;bottom:10px}
+body.wide .q-opts{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
 .q-actions .primary,.q-actions .secondary{margin-top:0;min-height:54px}
 .q-why{margin-top:10px;font-size:16px}
 .q-count{position:absolute;right:12px;bottom:12px;font-family:"Secular One",sans-serif;font-size:28px;color:var(--marker);pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -578,6 +582,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
       <div class="ends" dir="ltr"><span data-t="q.scan.hard"></span><span data-t="q.scan.easy"></span></div>
     </div>
     <div class="tf-card" id="qCard"><canvas id="qPitch" aria-label="מגרש כדורגל מלמעלה"></canvas><div class="q-grade" id="qGrade" hidden></div><div class="q-count" id="qCount" hidden></div></div>
+    <div class="options q-opts" id="qOpts" role="group" aria-labelledby="qPrompt" hidden></div>
     <div class="q-actions" id="qActions"><button class="primary" id="qMain"></button><button class="secondary" id="qAlt"></button></div>
     <p class="card q-why" id="qWhy" hidden></p>
   </section>
@@ -1354,7 +1359,202 @@ function corOpt(d){ for (var i = 0; i < d.options.length; i++) if (d.options[i].
 function entTeam(d, id){ for (var i = 0; i < d.entities.length; i++) if (d.entities[i].id === id) return d.entities[i].team; return null; }
 function freezeOf(d, id){ for (var i = 0; i < d.entities.length; i++) if (d.entities[i].id === id) return at(d.entities[i].track, d.freezeAtMs, id === "ball"); return null; }
 
+// ---------- "צילום מגרש": השאלות ----------
+// כל שאלה מחושבת מהמקום של השחקנים ברגע הצילום. אם התשובה לא חד־משמעית (שניים כמעט באותו מרחק,
+// שחקן על הקו, שחקן חתוך בקצה התמונה), השאלה לא נשאלת על המצב הזה ועוברים למצב אחר.
+var SCAN_GAP = 3;   // כמה מטרים חייבים להפריד בין התשובה הנכונה לבאה אחריה
+function scanScene(){
+  var all = [], rm = R0 / PX * 68;
+  sc.entities.forEach(function(e){
+    if (e.id === "ball") return;
+    var q = freezePos(e.id), up = (q.y - VT) * 105, dn = (VB - q.y) * 105;
+    all.push({id:e.id, team:e.team, x:q.x, y:q.y, see:up >= rm && dn >= rm, cut:(up < rm && up > -rm) || (dn < rm && dn > -rm)});
+  });
+  function of(team){ return all.filter(function(q){ return q.team === team; }); }
+  var ball = freezePos("ball"), me = freezePos("me");
+  return {all:all, home:of("home"), away:of("away"), gk:of("gk")[0], me:me, ball:ball,
+    seeBall:ball.y > VT + 0.02 && ball.y < VB - 0.02, seeMe:me.y > VT + 0.02 && me.y < VB - 0.02};
+}
+// הראשון ברשימה לפי מרחק, רק אם הוא נראה בתמונה ומובהק
+function scanFirst(list, dist, gap){
+  var a = list.map(function(q){ return {q:q, m:dist(q)}; }).sort(function(x, y){ return x.m - y.m; });
+  if (!a.length || !a[0].q.see || (a[1] && a[1].m - a[0].m < (gap || SCAN_GAP))) return null;
+  var w = a[0].q;   // אף אחד מאותה קבוצה לא צמוד אליו, כדי שנגיעה תהיה ברורה
+  if (list.some(function(q){ return q !== w && meters(q, w) < 5; })) return null;
+  w.m = a[0].m; return w;
+}
+function scanTap(key, w, list){ return w && {key:key, target:{x:w.x, y:w.y}, rivals:list.filter(function(q){ return q !== w && q.see; })}; }
+function scanOpts(key, keys, right, ids, draw){ return {key:key, opts:keys.map(function(k){ return {k:k, text:t("q.scan.o." + k)}; }), right:right, ids:ids || [], draw:draw}; }
+function scanNums(key, n, ids, draw){
+  if (n > 5) return null;
+  var from = Math.max(0, n - Math.floor(Math.random() * 4)), o = [];
+  for (var i = 0; i < 4; i++) o.push({k:String(from + i), text:String(from + i)});
+  return {key:key, opts:o, right:String(n), ids:ids, draw:draw, n:n};
+}
+// מי בתוך עיגול. null אם מישהו על הקו או שחלק מהעיגול מחוץ לתמונה
+function scanCircle(z, c, m){
+  var dy = m / 105;
+  if ((c.y - dy < VT && VT > 0) || (c.y + dy > VB && VB < 1)) return null;
+  var inn = [], bad = false;
+  z.all.forEach(function(q){ if (q.id === "me") return; var d = meters(q, c); if (Math.abs(d - m) < 1.6 || (d < m && !q.see)) bad = true; else if (d < m) inn.push(q); });
+  return bad ? null : inn;
+}
+function scanRound(c, m){ return function(){ ctx.save(); ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), m / 68 * PX, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }; }
+function scanLines(xs, ys){ return function(){ ctx.save(); ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.beginPath();
+  xs.forEach(function(x){ ctx.moveTo(X(x), 0); ctx.lineTo(X(x), H); }); ys.forEach(function(y){ ctx.moveTo(X(0), Y(y)); ctx.lineTo(X(1), Y(y)); }); ctx.stroke(); ctx.restore(); }; }
+// כמה יריבים בכל רצועה, מימין לשמאל כמו על המסך: מינימום ומקסימום, לפי מי שעומד על הקו
+function scanLanes(list, edges){
+  var n = edges.length - 1, o = [];
+  for (var i = 0; i < n; i++) o.push({lo:0, hi:0, ids:[]});
+  list.forEach(function(q){ for (var i = 0; i < n; i++){
+    var a = edges[i] * 68, b = edges[i + 1] * 68, x = q.x * 68, first = i === 0, last = i === n - 1;
+    if ((first || x > a - 1.5) && (last || x < b + 1.5)) o[i].hi++;
+    if ((first || x > a + 1.5) && (last || x < b - 1.5)) o[i].lo++;
+    if ((first || x >= a) && (last || x < b)) o[i].ids.push(q.id);
+  } });
+  return o;
+}
+function ids(list){ return list.map(function(q){ return q.id; }); }
+function pickOne(list){ return list[Math.floor(Math.random() * list.length)]; }
+function ballWith(z){   // אצל מי הכדור, או null כשהוא באוויר או בין שניים
+  var a = z.all.map(function(q){ return {q:q, m:meters(q, z.ball)}; }).sort(function(x, y){ return x.m - y.m; });
+  return a[0].m < 2.6 && a[1].m - a[0].m > 2 ? a[0].q : null;
+}
+var SCAN_Q = {
+  // --- לגעת במקום ---
+  free: function(z, it){ return it.target && {key:"free", target:freezePos(it.target), rivals:z.home.filter(function(q){ return q.id !== it.target && q.see; }), why:t("q.scan.why", {x:tS(corOpt(sc).labelKey)})}; },
+  ball: function(z){ return z.seeBall && meters(z.ball, z.me) > 10 && {key:"ball", target:z.ball, rivals:[]}; },
+  oppNear: function(z){ return z.seeMe && scanTap("oppNear", scanFirst(z.away, function(q){ return meters(q, z.me); }), z.away); },
+  mateNear: function(z){ var w = z.seeMe && scanFirst(z.home, function(q){ return meters(q, z.me); }); return w && meters(z.gk, z.me) > w.m + SCAN_GAP && scanTap("mateNear", w, z.home); },
+  presser: function(z){ var b = ballWith(z), w = b && b.team !== "away" && b.id !== "me" && z.seeBall && scanFirst(z.away, function(q){ return meters(q, z.ball); }); return w && scanTap("presser", w, z.away); },
+  mateUp: function(z){ return scanTap("mateUp", scanFirst(z.home, function(q){ return q.y * 105; }), z.home); },
+  mateLast: function(z){ return z.seeMe && z.home.every(function(q){ return q.y < 1; }) && scanTap("mateLast", scanFirst(z.home, function(q){ return -q.y * 105; }), z.home); },
+  oppDeep: function(z){ return VB >= 0.97 && scanTap("oppDeep", scanFirst(z.away, function(q){ return meters(q, {x:0.5, y:1}); }), z.away); },
+  mateFar: function(z){ return z.seeBall && scanTap("mateFar", scanFirst(z.home, function(q){ return -meters(q, z.ball); }), z.home); },
+  missing: function(z){
+    var c = z.home.concat(z.away).filter(function(q){ return q.see && z.all.every(function(o){ return o === q || meters(o, q) > 5; }) && meters(q, z.ball) > 5; }), w = c.length && pickOne(c);
+    return w && {key:"missing", target:{x:w.x, y:w.y}, rivals:[], hideId:w.id};
+  },
+  // --- לבחור תשובה ---
+  holder: function(z){ var b = z.seeBall && z.seeMe && ballWith(z); return b && b.see && scanOpts("holder", ["me", "mate", "opp", "gk"], b.id === "me" ? "me" : b.team === "home" ? "mate" : b.team === "gk" ? "gk" : "opp", [b.id]); },
+  pressDir: function(z){
+    var w = z.seeMe && scanFirst(z.away, function(q){ return meters(q, z.me); }); if (!w || w.m > 14) return null;
+    var dx = (w.x - z.me.x) * 68, dy = (w.y - z.me.y) * 105, big = Math.max(Math.abs(dx), Math.abs(dy)), small = Math.min(Math.abs(dx), Math.abs(dy));
+    if (small > big * 0.6) return null;
+    return scanOpts("pressDir", ["right", "front", "back", "left"], Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy < 0 ? "front" : "back", [w.id]);
+  },
+  oppSide: function(z){ return scanCount("oppSide", z.away, [0, 0.5, 1], ["left", "right"], 1); },
+  oppLane: function(z){ return scanCount("oppLane", z.away, [0, 1 / 3, 2 / 3, 1], ["left", "mid", "right"], -1); },
+  mateLane: function(z){ return scanCount("mateLane", z.home, [0, 1 / 3, 2 / 3, 1], ["left", "mid", "right"], 1); },
+  oppCircle: function(z){ var i = z.seeMe && scanCircle(z, z.me, 15); if (!i) return null; i = i.filter(function(q){ return q.team === "away"; }); return scanNums("oppCircle", i.length, ids(i), scanRound(z.me, 15)); },
+  mateCircle: function(z){ var i = z.seeMe && scanCircle(z, z.me, 15); if (!i || i.some(function(q){ return q.team === "gk"; })) return null; i = i.filter(function(q){ return q.team === "home"; }); return i.length && scanNums("mateCircle", i.length, ids(i), scanRound(z.me, 15)); },
+  behind: function(z){
+    if (VB < 0.99 || !z.seeMe || z.me.y > 0.93 || z.away.some(function(q){ return Math.abs(q.y - z.me.y) * 105 < 2 || (q.y > z.me.y && !q.see); })) return null;
+    var i = z.away.filter(function(q){ return q.y > z.me.y; }); return i.length && scanNums("behind", i.length, ids(i), scanLines([], [z.me.y]));
+  },
+  laneOpen: function(z){
+    var b = z.seeBall && z.seeMe && ballWith(z), m = meters(z.ball, z.me); if (!b || b.id === "me" || b.team === "away" || m < 10 || m > 35) return null;
+    var vx = (z.me.x - z.ball.x) * 68, vy = (z.me.y - z.ball.y) * 105, near = null, off = 99;
+    z.away.forEach(function(q){ var wx = (q.x - z.ball.x) * 68, wy = (q.y - z.ball.y) * 105, u = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (m * m))), d = Math.hypot(wx - vx * u, wy - vy * u); if (d < off){ off = d; near = q; } });
+    if (off > 1.3 && off < 4.5) return null;
+    if (off <= 1.3 && !near.see) return null;
+    return scanOpts("laneOpen", ["open", "shut"], off <= 1.3 ? "shut" : "open", off <= 1.3 ? [near.id] : [], null);
+  },
+  whoHere: function(z){
+    var want = pickOne(["mate", "opp", "none"]), at;
+    if (want === "none"){
+      for (var i = 0; i < 40 && !at; i++){ var q = {x:rnd(0.1, 0.9), y:rnd(Math.max(VT, 0) + 0.08, Math.min(VB, 1) - 0.08)}; if (z.all.every(function(o){ return meters(o, q) > 9; }) && meters(z.ball, q) > 9) at = q; }
+    } else at = pickOne((want === "mate" ? z.home : z.away).filter(function(q){ return q.see && z.all.every(function(o){ return o === q || meters(o, q) > 6; }); }));
+    if (!at) return null;
+    var o = scanOpts("whoHere", ["mate", "opp", "none"], want, [], function(){ ring(at, "#FFD23F", 0.2); }); o.at = at; return o;
+  },
+  around: function(z){
+    var i = z.seeBall && scanCircle(z, z.ball, 12), d = meters(z.me, z.ball); if (!i || Math.abs(d - 12) < 1.6 || (d < 12 && !z.seeMe)) return null;
+    var they = i.filter(function(q){ return q.team === "away"; }).length, we = i.length - they + (d < 12 ? 1 : 0);
+    return we + they > 2 && scanOpts("around", ["us", "them", "same"], we > they ? "us" : we < they ? "them" : "same", ids(i), scanRound(z.ball, 12));
+  }
+};
+// sign 1: איפה היו הכי הרבה. sign -1: איפה הכי מעט. חייב לצאת אותו דבר גם בלי מי שמחוץ לתמונה
+function scanCount(key, list, edges, names, sign){
+  function best(l){
+    var a = scanLanes(l, edges), w = null;
+    a.forEach(function(x, i){ if (a.every(function(y, j){ return i === j || (sign > 0 ? x.lo > y.hi : x.hi < y.lo); })) w = i; });
+    return w == null ? null : {i:w, ids:a[w].ids};
+  }
+  if (list.some(function(q){ return q.cut; })) return null;
+  var seen = best(list.filter(function(q){ return q.see; })), all = best(list);
+  if (!seen || !all || seen.i !== all.i) return null;
+  return scanOpts(key, names.slice().reverse(), names[seen.i], seen.ids, scanLines(edges.slice(1, -1), []));
+}
+// חמש שאלות שונות בסיבוב. קודם מה שלא נשאל לאחרונה, כדי שכל השאלות יגיעו
+function scanItems(){
+  var seen = store.get("scanSeen", []);
+  return Object.keys(SCAN_Q).map(function(k){ return {k:k, v:seen.lastIndexOf(k) + Math.random()}; })
+    .sort(function(a, b){ return a.v - b.v; }).slice(0, Q_ROUNDS).map(function(x){ return {q:x.k}; });
+}
+// מוצא לשאלה מצב שבו התשובה ברורה. kinds: השאלה שתוכננה, ואם אין לה מצב, שאלה אחרת
+function scanFind(it){
+  var want = LV[Q.level].diff, asked = Q.items.map(function(x){ return x.q; });
+  var kinds = [it.q].concat(shuffle(Object.keys(SCAN_Q).filter(function(k){ return asked.indexOf(k) < 0; })));
+  var list = pool.map(function(d){ return {d:d, v:-Math.abs(d.difficulty - want) + (d.position === profile.pos ? 0.4 : 0) + Math.random() * 0.9 - (Q.used.indexOf(d.id) >= 0 ? 9 : 0)}; }).sort(function(a, b){ return b.v - a.v; });
+  for (var k = 0; k < kinds.length; k++) for (var i = 0; i < list.length; i++){
+    var d = list[i].d, c = corOpt(d), free = d.type === "decision" && typeof c.target === "string" && entTeam(d, c.target) === "home" ? c.target : null;
+    if (kinds[k] === "free" && !free) continue;
+    sc = makeVariant(d, true);
+    if (kinds[k] === "free") oneFree(sc, free);
+    qView();
+    var a = SCAN_Q[kinds[k]](scanScene(), {target:free});
+    if (!a) continue;
+    it.q = kinds[k]; Q.used.push(d.id);
+    var seen = store.get("scanSeen", []).filter(function(x){ return x !== it.q; }); seen.push(it.q); store.set("scanSeen", seen);
+    return a;
+  }
+}
+function qView(){
+  VT0 = VT = sc.view ? sc.view.top : 0.4; VB0 = VB = sc.view ? sc.view.bottom : 1.03;
+  S = {phase:"q", fog:false, choice:null, meAt:null, hideOthers:false, hideId:null, qDraw:null};
+  layout(el("qCard"), 330);
+}
+function scanAsk(blank){
+  var a = Q.ask;
+  // "מי נעלם": המגרש ריק לרגע ורק אז השחקנים חוזרים, אחרת רואים בקלות מי קפץ
+  if (a.hideId && !blank){
+    var mine = Q; S.hideOthers = true; Q.state = "blank"; render(performance.now());
+    setTimeout(function(){ if (Q === mine && Q.ask === a) scanAsk(true); }, 900); return;
+  }
+  S.hideOthers = !a.hideId; S.hideId = a.hideId || null; Q.state = "guess";
+  el("qPrompt").textContent = t("q.scan.q." + a.key);
+  S.qDraw = a.draw || null;
+  var box = el("qOpts"); box.innerHTML = ""; box.hidden = !a.opts;
+  if (a.opts){
+    box.style.gridTemplateColumns = "repeat(" + a.opts.length + ",minmax(0,1fr))";
+    a.opts.forEach(function(o){
+      var b = h("button", "", o.text); b.setAttribute("data-k", o.k);
+      b.addEventListener("click", function(){ if (Q && Q.state === "guess") scanAnswer(o.k); });
+      box.appendChild(b);
+    });
+  }
+  render(performance.now());
+}
+// הכותרת לא מסתירה את התשובה: אם התשובה למעלה, הכותרת יורדת למטה
+function scanGradeSide(a){
+  var p = (a.ids || []).map(freezePos); if (a.target) p.push(a.target); if (a.at) p.push(a.at);
+  var g = el("qGrade"), up = p.some(function(q){ return Y(q.y) < 78; }), low = p.some(function(q){ return Y(q.y) > H - 78; });
+  g.classList.toggle("low", up && !low);
+}
+function scanAnswer(k){
+  var a = Q.ask, ok = k === a.right, box = el("qOpts");
+  S.hideOthers = false; S.hideId = null;
+  S.qDraw = function(){ if (a.draw) a.draw(); a.ids.forEach(function(id){ ring(freezePos(id), "#FFD23F", 0.2); }); if (a.key === "laneOpen") arrow(freezePos("ball"), freezePos("me"), "#FFD23F"); };
+  var right = a.opts.filter(function(o){ return o.k === a.right; })[0].text;
+  box.hidden = true;   // התשובה עולה לכותרת, ויש מקום להסבר בלי גלילה
+  render(performance.now());
+  showGrade(t(ok ? "q.scan.yes" : "q.scan.no", {x:right}), ok); scanGradeSide(a);
+  qDone(ok, t("q.scan.w." + a.key));
+}
+
 function qItems(mode){
+  if (mode === "scan") return scanItems();
   var items = [];
   pool.forEach(function(d){
     var c = corOpt(d);
@@ -1362,8 +1562,6 @@ function qItems(mode){
       var mt = c.outcome.tracks.me; if (!mt) return;
       var ideal = trackEnd(mt);
       if (meters(ideal, freezeOf(d, "me")) >= 3) items.push({d:d, ideal:ideal});
-    } else if (mode === "scan"){
-      if (d.type === "decision" && typeof c.target === "string" && entTeam(d, c.target) === "home") items.push({d:d, target:c.target});
     } else if (mode === "risk"){
       if (d.type !== "decision") return;
       d.options.forEach(function(o){
@@ -1447,6 +1645,7 @@ var LOOK_BY_LEVEL = {easy:4, mid:2, hard:1};
 function scanLook(){ var l = modeLevel("scan"), v = +settings.scanSecs; return settings.scanFor === l && v >= 0.5 && v <= 5 ? v : LOOK_BY_LEVEL[l]; }
 function scanLevel(v){ return v <= 1 ? t("q.scan.lvl.pro") : v <= 2 ? t("q.scan.lvl.normal") : t("q.scan.lvl.easy"); }
 function qSetup(){
+  el("qOpts").hidden = true;
   Q.state = "setup";
   el("qChips").innerHTML = ""; el("qGrade").hidden = true; el("qWhy").hidden = true; el("qCount").hidden = true; el("qTimer").hidden = true;
   el("qPrompt").textContent = t("q." + Q.mode + ".setupX");
@@ -1487,15 +1686,14 @@ function qNext(){
   el("scanSetup").hidden = true; el("levelSetup").hidden = true; el("qTimer").hidden = true; el("qCard").hidden = false;
   Q.i++;
   if (Q.i >= Q.items.length){ qEnd(); return; }
-  var it = Q.items[Q.i]; sc = makeVariant(it.d, true);
-  if (Q.mode === "scan") oneFree(sc, it.target);
+  var it = Q.items[Q.i]; el("qOpts").hidden = true; el("qGrade").classList.remove("low");
+  if (Q.mode === "scan") Q.ask = scanFind(it); else { sc = makeVariant(it.d, true); }
   // מה הנכון בגרסה הזו של המצב
   var cOpt = corOpt(sc);
   Q.cur = {ideal:cOpt.outcome.tracks.me ? trackEnd(cOpt.outcome.tracks.me) : null, target:it.target, thief:it.thief,
            opt:it.optId ? sc.options.filter(function(o){ return o.id === it.optId; })[0] : null};
-  VT0 = VT = sc.view ? sc.view.top : 0.4; VB0 = VB = sc.view ? sc.view.bottom : 1.03;
   el("qPitch").style.touchAction = Q.mode === "pos" ? "none" : "";   // גרירת השחקן לא גוללת את הדף
-  S = {phase:"q", fog:false, choice:null, meAt:null, hideOthers:false, qDraw:null};
+  if (Q.mode !== "scan") qView();
   Q.state = "ask"; Q.guess = null;
   var chips = el("qChips"); chips.innerHTML = "";
   chips.appendChild(h("span", "chip", t("pos." + sc.position)));
@@ -1503,7 +1701,6 @@ function qNext(){
   for (var k = 1; k <= 3; k++) dd.appendChild(h("i", k <= sc.difficulty ? "on" : "")); dc.appendChild(dd); chips.appendChild(dc);
   chips.appendChild(h("span", "chip progress", t("ui.progress", {n:Q.i + 1, total:Q.items.length})));
   el("qGrade").hidden = true; el("qWhy").hidden = true; el("qCount").hidden = true;
-  layout(el("qCard"), 330);
   var main = el("qMain"), alt = el("qAlt");
   alt.hidden = true; main.hidden = false; main.disabled = false;
   el("qActions").className = "q-actions one";
@@ -1523,9 +1720,7 @@ function qNext(){
       el("qCount").textContent = left > 0 ? Math.ceil(left / 1000 * 10) / 10 : "";
       if (left > 0){ qRaf = requestAnimationFrame(tick); return; }
       el("qCount").hidden = true;
-      S.hideOthers = true; Q.state = "guess";
-      el("qPrompt").textContent = t("q.scan.ask");
-      render(performance.now());
+      scanAsk();
     })(shownAt);
   } else if (Q.mode === "risk"){
     el("qPrompt").textContent = t("q.risk.ask", {x:tS(Q.cur.opt.labelKey)});
@@ -1560,7 +1755,7 @@ function qPointer(ev, type){
       render(performance.now());
     }
     if (type === "up" || type === "cancel") Q.drag = false;
-  } else if (Q.mode === "scan" && Q.state === "guess" && type === "down"){
+  } else if (Q.mode === "scan" && Q.state === "guess" && !Q.ask.opts && type === "down"){
     qReveal(pt);
   } else if (Q.mode === "risk" && Q.state === "ask" && type === "down"){
     var best = null, bestD = R0 * 3;
@@ -1592,14 +1787,16 @@ function qConfirmPos(){
   qDone(g.hit, tS(corOpt(sc).explainKey));
 }
 function qReveal(pt){
-  var target = freezePos(Q.cur.target), m = meters(pt, target), g = qGrade(m, LV[Q.level].tolScan);
-  S.hideOthers = false;
+  var a = Q.ask, target = a.target, m = meters(pt, target), g = qGrade(m, LV[Q.level].tolScan);
+  // קרוב יותר לשחקן אחר מאותה קבוצה? זו תשובה אחרת, לא "קרוב"
+  var other = g.hit && a.rivals.some(function(q){ return meters(q, pt) < m; });
+  S.hideOthers = false; S.hideId = null;
   S.qDraw = function(){ ring(target, "#FFD23F", 0.2); ctx.save(); ctx.fillStyle = "#F2EFE6"; ctx.globalAlpha = .9;
     ctx.beginPath(); ctx.arc(X(pt.x), Y(pt.y), R0 * 0.55, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     if (m > 1.5) arrow(pt, target, "#F2EFE6"); };
   render(performance.now());
-  showGrade(t("q.grade." + g.k, {m:Math.round(m)}), g.hit);
-  qDone(g.hit, t("q.scan.why", {x:tS(corOpt(sc).labelKey)}));
+  showGrade(other ? t("q.scan.other") : t("q.grade." + g.k, {m:Math.round(m)}), g.hit && !other); scanGradeSide(a);
+  qDone(g.hit && !other, a.why || t("q.scan.w." + a.key));
 }
 function qRiskAnswer(ans){
   var cur = Q.cur, ok = cur.thief ? ans === cur.thief : ans === "pass";
@@ -1637,7 +1834,7 @@ function qExit(){
 }
 el("qMain").addEventListener("click", function(){
   if (!Q) return;
-  if (Q.state === "setup"){ Q.items = qItems(Q.mode); Q.level = modeLevel(Q.mode); qNext(); return; }
+  if (Q.state === "setup"){ Q.items = qItems(Q.mode); Q.used = []; Q.level = modeLevel(Q.mode); qNext(); return; }
   if (Q.state === "done"){ qNext(); return; }
   if (Q.mode === "pos" && Q.state === "ask") qConfirmPos();
   else if (Q.mode === "risk" && Q.state === "ask") qRiskAnswer("pass");
@@ -2320,7 +2517,7 @@ function reveal(now){
 function render(now){
   ctx.clearRect(0, 0, W, H);
   drawPitch();
-  sc.entities.forEach(function(e){ if (e.id !== "ball" && !(S.hideOthers && e.id !== "me")) drawPlayer(posOf(e.id, now), e.team); });
+  sc.entities.forEach(function(e){ if (e.id !== "ball" && e.id !== S.hideId && !(S.hideOthers && e.id !== "me")) drawPlayer(posOf(e.id, now), e.team); });
   if (!S.hideOthers) drawBall(posOf("ball", now));
   if (sc.type === "marking" && S.phase === "decide"){
     var pulse = (Math.sin(now / 180) + 1) / 2;
