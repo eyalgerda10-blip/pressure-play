@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, persist, loading } from './logic.js?v=12';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=12';
-import { buildStadium } from './stadium.js?v=12';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, persist, loading } from './logic.js?v=13';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=13';
+import { buildStadium } from './stadium.js?v=13';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -140,7 +140,7 @@ const crowdLevel = (v, t = .6) => { crowdWant = v; crowdGain?.gain.setTargetAtTi
 
 /* ---------- מצבים ---------- */
 // רק מהלכים שהתשובה הנכונה בהם היא מסירה, והכדור בדרך אל השחקן
-const PASSES = ['cb-01', 'fb-01', 'fb-02', 'dm-01', 'dm-02', 'dm-10'];
+const PASSES = ['cb-01', 'fb-01', 'fb-02', 'dm-01', 'dm-02', 'dm-10'];   // ועוד המהלכים שב-plays.json
 const GAMES = {
   pass: { name: 'יציאה מלחץ', flip: true, how: 'הכדור בדרך אליך. תסתכל מסביב ותיגע בחבר כדי למסור.', pool: PASSES, pre: 2600, look: 'תסתכל מסביב' },
   first: { name: 'נגיעה ראשונה', how: 'תבחר למי למסור לפני שהכדור מגיע אליך. אחרי שהוא הגיע, כבר מאוחר.', pool: PASSES, flip: true, pre: 2600, look: 'תבחר לפני שהכדור מגיע' },
@@ -153,7 +153,7 @@ let game = 'pass', runId = 0, late = false, queuedAt = 0, quiz = null;
 /* ---------- משחק ---------- */
 let sc, play, T_, players = {}, rings = {}, pace = .62, mode = 'idle', t = 0, s = 0, yaw = 0, pitch = -.06, vel = 0;
 let scan, log = [], decided = null, queued = null, decideAt = 0, shouted = false, lastStep = 0, kicked = false, rep = null, tagEls = {};
-const NAMES = { gk: 'השוער', rb: 'המגן הימני', lb: 'המגן השמאלי', dm: 'הקשר האחורי', cb2: 'הבלם השני', cb1: 'הבלם השני', cm1: 'הקשר השמאלי', cm2: 'הקשר הימני', cbL: 'הבלם השמאלי', cbR: 'הבלם הימני', rw: 'הכנף הימני', lw: 'הכנף השמאלי', st: 'החלוץ שלנו' };
+const NAMES = { gk: 'השוער', rb: 'המגן הימני', lb: 'המגן השמאלי', dm: 'הקשר האחורי', am: 'הקשר ההתקפי', cb2: 'הבלם השני', cb1: 'הבלם השני', cm1: 'הקשר השמאלי', cm2: 'הקשר הימני', cbL: 'הבלם השמאלי', cbR: 'הבלם הימני', rw: 'הכנף הימני', lw: 'הכנף השמאלי', st: 'החלוץ שלנו' };
 const side = s => sc?.mirrored ? swapLR(s) : s;
 const txt = key => side(T_[key] || '');
 const name = id => game === 'mark' ? txt(`${sc.id}.opt.${id}`) || 'היריב' : side(NAMES[id] || 'החבר שלך');
@@ -596,12 +596,12 @@ $('solve').onclick = () => { $('rTitle').textContent = 'הפתרון: ' + name(r
 
 /* ---------- טעינה ---------- */
 const files = {};
-const get = p => persist(p.split('/').pop(), async x => { const r = await fetch(p + x); if (!r.ok) throw new Error(r.status); return r.json(); });
+const get = p => persist(p.split('/').pop().split('?')[0], async x => { const r = await fetch(x && p.includes('?') ? p + x.replace('?', '&') : p + x); if (!r.ok) throw new Error(r.status); return r.json(); });
 const file = id => files[id] ||= get(`../../content/scenarios/${id}.json`).catch(e => { delete files[id]; throw e; });
 const only = (new URLSearchParams(location.search).get('s') || '').replace(/[^\w-]/g, '');
 // שק מעורבב לכל מצב: אותו תרחיש לא חוזר עד שעברנו על כולם. נשמר במכשיר, כדי שגם אחרי רענון לא יתחילו מאותו מהלך
 const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
-const LAST = 'pitch3d-last', BAG = g => 'pitch3d-bag-' + g;
+const LAST = 'pitch3d-last', BAG = g => `pitch3d-bag-${g}-${GAMES[g].pool.length}`;   // האורך בשם: כשנוספים מהלכים השק מתחיל מחדש
 function draw() {
   const pool = GAMES[game].pool;
   if (only && (pool.includes(only) || (pool === PASSES && !only.includes('-m')))) return only;
@@ -621,7 +621,7 @@ async function next() {
   } catch (e) { console.error(e); $('start').hidden = false; $('result').hidden = true; $('how').textContent = 'התרחיש לא נטען. תבדוק את החיבור ותנסה שוב.'; }
   busy = false;
 }
-const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, h_st: 9, cm2: 10, cm: 8, cb: 5, lw: 11, gkA: 1 };
+const NUM = { gk: 1, rb: 2, lb: 3, cb2: 5, cbL: 4, cbR: 5, me: 4, dm: 6, rw: 7, cm1: 8, st: 9, h_st: 9, cm2: 10, am: 10, cm: 8, cb: 5, lw: 11, gkA: 1 };
 function setScenario(a) {
   if (!a.mirrored) a = structuredClone(a);
   for (const o of a.options) aimShot(o.outcome); aimShot(a.timeoutOutcome);
@@ -641,8 +641,13 @@ function setScenario(a) {
   for (const id in old.rings) { old.rings[id].removeFromParent(); old.rings[id].geometry.dispose(); old.rings[id].material.dispose(); }
 }
 async function load() {
-  layout(); loading.done = 0; loading.tick = n => { $('title').textContent = `טוען… ${Math.min(99, Math.round(n / 23 * 100))}%`; };
-  const [a, b] = await Promise.all([file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
+  layout(); loading.done = 0; loading.tick = n => { $('title').textContent = `טוען… ${Math.min(99, Math.round(n / 24 * 100))}%`; };
+  const [a, b] = await Promise.all([only.startsWith('p3-') ? null : file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {}),
+    // המהלכים שנכתבו לתלת ממד (נבנה ב-tools/build-plays.mjs). אם הקובץ לא הגיע, משחקים בששת הראשונים
+    get('./plays.json?v=13').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
+      p?.plays.forEach(x => { files[x.id] = Promise.resolve(x); if (!PASSES.includes(x.id)) PASSES.push(x.id); });
+      return Promise.all([a || file(PASSES.includes(only) ? only : 'cb-01'), { ...b, ...p?.text.he }]);
+    });
   if (a.type !== 'decision') throw new Error('only decision scenarios');
   T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a); lighten();
   loading.tick = null; window.__ready = true; $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;
