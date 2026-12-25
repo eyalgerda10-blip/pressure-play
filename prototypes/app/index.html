@@ -385,6 +385,26 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
   .fx.play .fx-flame,.fx.play .odo .old,.fx.play .odo .new,.fx.play .fx-text,.fx.play .fx-sub,.fx.play .primary,.fx.play .spark{animation-duration:.01s;animation-delay:0s}
 }
 .error{border:var(--dash);padding:14px;border-radius:4px;margin-top:20px}
+/* ליגת חברים */
+.lg-card h3{margin:0 0 4px;font-size:22px;overflow-wrap:anywhere}
+.lg-card .res-list li{min-height:52px}
+.lg-card li.me{background:var(--board-dark);margin:0 -8px;padding:0 8px;border-radius:4px}
+.lg-card .nm{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.lg-card .nm small{display:block;font-size:13px;font-weight:400}
+.lg-card .tm{flex-shrink:0;font-size:14px}
+.lg-card .tm.pt{font-family:"Secular One",sans-serif;font-size:24px;color:var(--chalk)}
+.lg-card .lg-x{min-height:44px;padding:0 10px;border:var(--dash);border-radius:4px;background:transparent;color:var(--chalk)}
+.lg-last{margin:10px 0 0;font-size:15px}
+.lg-alone{margin:10px 0 0;font-weight:600}
+.lg-st{margin:10px 0;font-weight:600;color:var(--marker)}
+.lg-mine{margin:10px 0 0;font-family:"Secular One",sans-serif;font-size:24px;color:var(--marker)}
+.lg-left{margin:10px 0 0;text-align:center}
+.lg-lab{display:block;margin-top:18px;font-weight:700}
+.lg-lab+.field{margin-top:6px}
+#lfBody .field+.muted,#lfBody .lvl-pick+.muted,.lg-card .secondary+.muted{margin:12px 0 0;font-size:15px}
+.lvl-pick.two-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+.te-place{margin:12px 0 0;text-align:center;font-weight:700;font-size:19px;overflow-wrap:anywhere}
+a.secondary{color:inherit;text-decoration:none}
 /* גלקסי: ראו ההסבר בראש הקובץ */
 .sb .primary,.sb .steps i.on,.sb .choice[aria-pressed="true"],.sb .week i.on,.sb .record,.sb .panel-card .bar i,.sb .q-grade.good,.sb .lvl-pick button[aria-pressed="true"],.sb .cal i.on,.sb .badge.mark,.sb .hint,.sb .caption.good,.sb .timer>i,.sb .options.done button.right,.sb .chip.mark,.sb .dots i.on,.sb .res-list .mk.ok{background:#000;color:#fff;border-color:#000;filter:url(#sbMark)}
 .sb body{background:none}
@@ -694,6 +714,16 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <button class="secondary" id="suSend"></button>
   </section>
 
+  <!-- ============ ליגת חברים ============ -->
+  <section id="s-league" hidden>
+    <div class="top"><h1 id="lgTitle" style="margin:0"></h1><button class="x" id="lgClose"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="lgBody"></div>
+  </section>
+  <section id="s-lgForm" hidden>
+    <div class="top"><span></span><button class="x" id="lfClose"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="lfBody"></div>
+  </section>
+
   <!-- ============ מבחן 3 דקות ============ -->
   <section id="s-testIntro" hidden>
     <div class="top"><span></span><button class="x" id="tiClose"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -706,6 +736,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
   </section>
   <section id="s-testEnd" hidden>
     <canvas class="t-card" id="teCard" width="1080" height="1080" role="img"></canvas>
+    <div class="te-place" id="tePlace" role="status" hidden></div>
     <a class="primary wa" id="teWa" target="_blank" rel="noopener"></a>
     <div class="t-acts"><button class="secondary" id="teImg" hidden></button><button class="secondary" id="teCopy"></button></div>
     <div class="card coach"><div class="k" id="teCoachK"></div><div id="teCoach" style="font-size:18px;font-weight:600"></div><div class="muted" id="tePrev"></div></div>
@@ -822,6 +853,9 @@ function boot(){
     var shared = /^(CB|DM|FB|WG)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (new URLSearchParams(location.search).get("match")){ openMatch(); return; }
     if (shared){ openTest(shared[1], shared[2]); return; }
+    var invited = new URLSearchParams(location.search).get("league");
+    if (invited === "my"){ openLeague(); return; }
+    if (invited){ openLgForm(invited.toUpperCase()); return; }
     var direct = new URLSearchParams(location.search).get("s");
     if (direct){ startSession("single", [direct]); return; }
     if (new URLSearchParams(location.search).get("dev")){ nav("dev"); return; }
@@ -846,7 +880,7 @@ function staticTexts(){
 }
 
 // ---------- ניווט ----------
-var SCREENS = ["testIntro","testEnd","q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","review","play","summary","warmupDone","match"];
+var SCREENS = ["league","lgForm","testIntro","testEnd","q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","review","play","summary","warmupDone","match"];
 var TABBED = {home:1, progress:1, profile:1};
 function nav(name){
   SCREENS.forEach(function(s){ el("s-" + s).hidden = s !== name; });
@@ -1721,7 +1755,7 @@ function openMatch(){
 function startMatch(){
   var n = test.week, m = matchOf(n) || {n:n, res:[]}, ids = matchIds(n);
   if (matchClose(m).score != null){ showMatch(m); return; }
-  session = {kind:"weekly", total:ids.length, results:m.res.slice(), match:m};
+  session = {kind:"weekly", total:ids.length, results:m.res.slice(), match:m, save:saveMatch};
   queue = ids.slice(m.res.length); sessionTotal = ids.length;
   next();
 }
@@ -1741,9 +1775,7 @@ function renderModes(){
     el("m" + id + "T").textContent = t("q." + k + ".title");
     el("m" + id + "S").textContent = rec[k] ? t("q.best", {n:rec[k], total:Q_ROUNDS}) : t("q." + k + ".sub");
   });
-  var lastTest = store.get("tests", []).slice(-1)[0];
-  el("mTestT").textContent = t("ts.title");
-  el("mTestS").textContent = lastTest ? t("ts.last", {n:lastTest.score}) : t("ts.sub");
+  lgTile();
   var w = matchOf(matchWeek()), left = w ? matchIds(w.n).length - w.res.length : 0, over = !!w && !left;
   if (over) matchClose(w);
   el("mWeekT").textContent = t("wk.title");
@@ -2545,7 +2577,7 @@ function testPoints(r){   // נכון = 7 נקודות, מהירות מוסיפ�
   if (!r.ok || r.rt == null) return 0;
   return 7 + 3 * Math.max(0, Math.min(1, (TEST_MS - r.rt) / (TEST_MS - TEST_FULL_MS)));
 }
-function testLink(){ if (test.week) return location.origin + location.pathname + "?match=1"; return location.origin + location.pathname + "?test=" + test.pos + "-" + test.form; }
+function testLink(){ if (test.lg){ var mine = lgMine(); return lgLink(mine.length === 1 ? mine[0].code : "my"); } if (test.week) return location.origin + location.pathname + "?match=1"; return location.origin + location.pathname + "?test=" + test.pos + "-" + test.form; }
 function nextForm(pos){
   var mine = store.get("tests", []).filter(function(x){ return x.pos === pos; });
   return mine.length && mine[mine.length - 1].form === "A" ? "B" : "A";
@@ -2557,10 +2589,10 @@ function openTest(pos, form){
 }
 function renderTestIntro(){
   el("tiClose").setAttribute("aria-label", t("ui.close"));
-  var wk = test.week, w = wk && matchOf(wk);
-  el("tiTitle").textContent = t(wk ? "wk.title" : "ts.title");
+  var lg = test.lg, wk = test.week || lg, w = lg ? lgRun(lg) : wk && matchOf(wk);
+  el("tiTitle").textContent = t(lg ? "lg.title" : wk ? "wk.title" : "ts.title");
   var ul = el("tiRules"); ul.innerHTML = "";
-  (wk ? ["wk.r1","wk.r2","wk.r3"] : ["ts.r1","ts.r2","ts.r3"]).forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k))); ul.appendChild(li); });
+  (lg ? ["lg.r1","lg.r2","lg.r3"] : wk ? ["wk.r1","wk.r2","wk.r3"] : ["ts.r1","ts.r2","ts.r3"]).forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k, {pos:lg ? t("pos." + test.pos) : ""}))); ul.appendChild(li); });
   el("tiPosL").hidden = el("tiPos").hidden = !!wk;
   if (wk){ el("tiBtn").textContent = t(w ? "wk.go" : "ts.start"); el("tiLast").textContent = w ? t("wk.half") : ""; return; }
   el("tiPosL").textContent = t("ts.pos");
@@ -2574,7 +2606,8 @@ function renderTestIntro(){
   var last = store.get("tests", []).filter(function(x){ return x.pos === test.pos; }).slice(-1)[0];
   el("tiLast").textContent = last ? t("ts.last", {n:last.score}) : "";
 }
-function leaveTest(){ if (profile) nav("home"); else nav("splash"); }
+function timed(kind){ return kind === "test" || kind === "weekly" || kind === "league"; }
+function leaveTest(){ if (test.lg) nav("league"); else if (profile) nav("home"); else nav("splash"); }
 
 function finishTest(){
   var r = session.results, ok = r.filter(function(x){ return x.ok; }).length, all = store.get("tests", []);
@@ -2584,7 +2617,7 @@ function finishTest(){
   session.test = {res:res, prev:prev || null};
   nav("testEnd");
 }
-function testMessage(){ return t(test.week ? "wk.msg" : "ts.msg", {n:session.test.res.score}) + "\n" + testLink(); }
+function testMessage(){ return t(test.lg ? "lg.msg" : test.week ? "wk.msg" : "ts.msg", {n:session.test.res.score}) + "\n" + testLink(); }
 
 var testImage = null;
 function drawTestCard(){
@@ -2600,7 +2633,7 @@ function drawTestCard(){
   g.beginPath(); g.arc(540, 465, 250, 0, Math.PI * 2); g.stroke();
   g.strokeStyle = "rgba(242,239,230,.6)"; g.lineWidth = 5; g.setLineDash([20, 14]); g.strokeRect(40, 40, 1000, 1000); g.setLineDash([]);
   txt("PRESSURE", 135, 58, "#FFD23F");
-  txt(test.week ? t("wk.no", {n:matchNo(test.week)}) : t("ts.card", {pos:t("pos." + res.pos)}), 205, 44, "#F2EFE6", "600");
+  txt(test.week ? t("wk.no", {n:matchNo(test.week)}) : t(test.lg ? "lg.card" : "ts.card", {pos:t("pos." + res.pos)}), 205, 44, "#F2EFE6", "600");
   txt(String(res.score), 555, 330, "#FFD23F");
   txt(t("ts.of"), 640, 50, "#F2EFE6", "600");
   r.forEach(function(x, i){                                       // ריבוע לכל מצב, מימין לשמאל
@@ -2629,14 +2662,15 @@ function renderTestEnd(){
     ? Promise.all(['400 58px "Secular One"', '600 44px "Assistant"', '700 50px "Assistant"'].map(function(f){ return document.fonts.load(f, "אA1"); })) : Promise.resolve();
   function ready(){ if (session !== mine) return; drawTestCard(); prepareTestImage(); }
   fonts.then(ready, ready);
-  el("teWa").textContent = t("ts.send");
+  el("tePlace").hidden = true; if (test.lg) lgPlaceText();
+  el("teWa").textContent = t(test.lg ? "lg.send" : "ts.send");
   el("teWa").href = "https://wa.me/?text=" + encodeURIComponent(testMessage());
   el("teImg").textContent = t("ts.img");
   el("teCopy").textContent = t("sd.copy");
   el("teCoachK").textContent = t("coach.k");
   el("teCoach").textContent = t(res.ok >= r.length * 0.8 ? (res.avg < 2.5 ? "ts.c.fast" : "ts.c.good") : res.ok >= r.length / 2 ? "ts.c.base" : "ts.c.work");
-  el("tePrev").textContent = prev ? t(test.week ? "wk.prev" : "ts.prev", {n:prev.score}) : "";
-  el("teListH").textContent = t(test.week ? "wk.listH" : "ts.listH");
+  el("tePrev").textContent = prev ? t(test.lg ? "lg.prev" : test.week ? "wk.prev" : "ts.prev", {n:prev.score}) : "";
+  el("teListH").textContent = t(test.lg ? "lg.listH" : test.week ? "wk.listH" : "ts.listH");
   var ul = el("teList"); ul.innerHTML = "";
   r.forEach(function(x){
     var li = h("li"), row = h("div", "r res-list"), mk = h("span", "mk " + (x.ok ? "ok" : "no"), x.ok ? "✓" : "✗");
@@ -2647,18 +2681,312 @@ function renderTestEnd(){
     if (!x.ok){ var w = h("p", "w"); w.appendChild(h("b", "", x.right + ". ")); w.appendChild(document.createTextNode(x.why)); li.appendChild(w); }
     ul.appendChild(li);
   });
-  el("teHome").textContent = profile ? t("ma.home") : t("ts.join");
-  el("teAgain").hidden = !!test.week;
+  el("teHome").textContent = test.lg ? t("lg.table") : profile ? t("ma.home") : t("ts.join");
+  el("teAgain").hidden = !!(test.week || test.lg);
   el("teAgain").textContent = t("ts.again");
-  el("teNote").textContent = t(test.week ? "wk.note" : "ts.note");
+  el("teNote").textContent = t(test.lg ? "lg.note" : test.week ? "wk.note" : "ts.note");
 }
-el("mTest").addEventListener("click", function(){ openTest(profile.pos); });
+el("mTest").addEventListener("click", openLeague);
 el("tiClose").addEventListener("click", leaveTest);
-el("tiBtn").addEventListener("click", function(){ if (test.week) startMatch(); else startSession("test", TESTS[test.pos][test.form]); });
-el("teHome").addEventListener("click", function(){ if (profile) nav("home"); else startOnboarding(); });
+el("tiBtn").addEventListener("click", function(){ if (test.lg) startLgRun(); else if (test.week) startMatch(); else startSession("test", TESTS[test.pos][test.form]); });
+el("teHome").addEventListener("click", function(){ if (test.lg) openLeague(); else if (profile) nav("home"); else startOnboarding(); });
 el("teAgain").addEventListener("click", function(){ openTest(test.pos); });
 el("teImg").addEventListener("click", function(){ if (testImage) navigator.share({files:[testImage]}).catch(function(){}); });
 el("teCopy").addEventListener("click", function(){ copyText(testMessage(), el("teCopy")); });
+
+// ================= ליגת חברים =================
+// 3 דקות, פעם בשבוע, והציון נכנס לטבלה של החברים. מתאפס בכל יום שישי בחצות, שעון ישראל.
+// הליגות נשמרות בשרת (Supabase, הקוד ב-tools/league.sql). נשלחים רק כינוי, עמדה, ציון ומהירות. המפתח פה ציבורי ומותר בקוד.
+var LG_URL = "https://mhhwbbmuawyabswmfcvj.supabase.co/rest/v1/rpc/", LG_KEY = "sb_publishable_MKoJ5GB1fnNzCNraw-_Btg_G-y10zkK";
+var LG_POS = ["CB","DM","FB","WG"];
+// הרשימות קבועות, כדי שכל החברים באותה עמדה יקבלו אותם מצבים. לא משנים שורה של שבוע שכבר התחיל. אחרי 12 שבועות חוזרים להתחלה.
+var LEAGUE_SETS = {
+  CB:[
+    "cb-27 cb-26 cb-13 cb-m1 cb-21 cb-12 cb-06 cb-m6 cb-09 cb-10",
+    "cb-20 cb-03 cb-24 cb-m5 cb-07 cb-15 cb-35 cb-m3 cb-36 cb-18",
+    "cb-17 cb-32 cb-14 cb-m4 cb-30 cb-11 cb-05 cb-m2 cb-23 cb-19",
+    "cb-34 cb-31 cb-04 cb-m5 cb-25 cb-33 cb-22 cb-m1 cb-29 cb-08",
+    "cb-27 cb-13 cb-26 cb-m3 cb-06 cb-21 cb-12 cb-m6 cb-09 cb-10",
+    "cb-03 cb-20 cb-07 cb-m2 cb-24 cb-15 cb-35 cb-m4 cb-36 cb-18",
+    "cb-32 cb-17 cb-14 cb-m1 cb-23 cb-19 cb-11 cb-m6 cb-30 cb-16",
+    "cb-34 cb-33 cb-22 cb-m3 cb-29 cb-04 cb-31 cb-m2 cb-25 cb-08",
+    "cb-26 cb-27 cb-13 cb-m5 cb-05 cb-06 cb-12 cb-m4 cb-10 cb-09",
+    "cb-20 cb-03 cb-07 cb-m1 cb-15 cb-35 cb-24 cb-m6 cb-18 cb-36",
+    "cb-32 cb-17 cb-14 cb-m3 cb-23 cb-16 cb-11 cb-m4 cb-30 cb-19",
+    "cb-34 cb-29 cb-22 cb-m5 cb-31 cb-33 cb-25 cb-m2 cb-04 cb-08"
+  ],
+  DM:[
+    "dm-16 dm-18 dm-13 dm-m3 dm-33 dm-04 dm-25 dm-m6 dm-24 dm-31",
+    "dm-36 dm-26 dm-23 dm-m5 dm-22 dm-12 dm-35 dm-m4 dm-10 dm-17",
+    "dm-32 dm-03 dm-09 dm-m1 dm-15 dm-11 dm-06 dm-m2 dm-27 dm-19",
+    "dm-28 dm-14 dm-05 dm-m3 dm-20 dm-29 dm-34 dm-m4 dm-21 dm-08",
+    "dm-18 dm-16 dm-25 dm-m1 dm-33 dm-04 dm-13 dm-m6 dm-07 dm-24",
+    "dm-26 dm-36 dm-22 dm-m5 dm-12 dm-35 dm-23 dm-m2 dm-10 dm-17",
+    "dm-09 dm-03 dm-32 dm-m6 dm-06 dm-11 dm-15 dm-m1 dm-27 dm-19",
+    "dm-28 dm-14 dm-05 dm-m2 dm-34 dm-20 dm-29 dm-m5 dm-08 dm-21",
+    "dm-16 dm-18 dm-04 dm-m3 dm-33 dm-13 dm-25 dm-m4 dm-24 dm-07",
+    "dm-26 dm-36 dm-35 dm-m5 dm-23 dm-22 dm-12 dm-m6 dm-10 dm-17",
+    "dm-03 dm-32 dm-09 dm-m2 dm-11 dm-15 dm-06 dm-m4 dm-19 dm-27",
+    "dm-28 dm-14 dm-05 dm-m3 dm-34 dm-29 dm-20 dm-m1 dm-21 dm-08"
+  ],
+  FB:[
+    "fb-34 fb-28 fb-26 fb-m1 fb-03 fb-11 fb-21 fb-m4 fb-04 fb-18",
+    "fb-27 fb-24 fb-09 fb-m6 fb-25 fb-29 fb-13 fb-m2 fb-12 fb-16",
+    "fb-20 fb-22 fb-31 fb-m5 fb-35 fb-33 fb-05 fb-m3 fb-08 fb-10",
+    "fb-17 fb-36 fb-07 fb-m2 fb-06 fb-19 fb-15 fb-m4 fb-23 fb-30",
+    "fb-14 fb-28 fb-26 fb-m6 fb-04 fb-21 fb-18 fb-m1 fb-03 fb-11",
+    "fb-34 fb-24 fb-09 fb-m3 fb-29 fb-12 fb-13 fb-m5 fb-25 fb-16",
+    "fb-20 fb-22 fb-31 fb-m1 fb-05 fb-33 fb-35 fb-m2 fb-08 fb-10",
+    "fb-07 fb-17 fb-36 fb-m5 fb-06 fb-15 fb-30 fb-m4 fb-19 fb-23",
+    "fb-27 fb-28 fb-26 fb-m6 fb-04 fb-18 fb-03 fb-m3 fb-11 fb-21",
+    "fb-24 fb-14 fb-09 fb-m5 fb-13 fb-29 fb-25 fb-m2 fb-12 fb-16",
+    "fb-20 fb-22 fb-35 fb-m6 fb-33 fb-31 fb-05 fb-m4 fb-08 fb-10",
+    "fb-17 fb-07 fb-36 fb-m1 fb-30 fb-06 fb-19 fb-m2 fb-15 fb-23"
+  ],
+  WG:[
+    "wg-30 wg-28 wg-34 wg-m3 wg-29 wg-15 wg-09 wg-m6 wg-26 wg-23",
+    "wg-32 wg-19 wg-27 wg-m1 wg-36 wg-35 wg-17 wg-m4 wg-10 wg-33",
+    "wg-08 wg-13 wg-03 wg-m5 wg-05 wg-16 wg-11 wg-m2 wg-24 wg-31",
+    "wg-22 wg-21 wg-14 wg-m1 wg-04 wg-20 wg-07 wg-m4 wg-06 wg-18",
+    "wg-12 wg-30 wg-15 wg-m3 wg-09 wg-34 wg-26 wg-m5 wg-29 wg-23",
+    "wg-32 wg-19 wg-28 wg-m2 wg-17 wg-36 wg-27 wg-m6 wg-33 wg-10",
+    "wg-13 wg-08 wg-03 wg-m5 wg-05 wg-11 wg-16 wg-m1 wg-24 wg-31",
+    "wg-21 wg-14 wg-25 wg-m2 wg-20 wg-06 wg-04 wg-m4 wg-07 wg-18",
+    "wg-22 wg-26 wg-35 wg-m3 wg-29 wg-15 wg-34 wg-m6 wg-09 wg-23",
+    "wg-32 wg-19 wg-12 wg-m2 wg-27 wg-36 wg-17 wg-m5 wg-10 wg-33",
+    "wg-08 wg-03 wg-13 wg-m1 wg-16 wg-24 wg-11 wg-m4 wg-05 wg-31",
+    "wg-25 wg-14 wg-21 wg-m3 wg-06 wg-20 wg-04 wg-m6 wg-07 wg-18"
+  ]
+};
+function lgDay(){                              // ימים מאז 1.1.1970 לפי התאריך בישראל. אותו חישוב כמו בשרת
+  var p = {}; new Intl.DateTimeFormat("en-US", {timeZone:"Asia/Jerusalem", year:"numeric", month:"numeric", day:"numeric"}).formatToParts(new Date()).forEach(function(x){ p[x.type] = +x.value; });
+  return Date.UTC(p.year, p.month - 1, p.day) / 864e5 - 1;
+}
+function lgWeek(){ return Math.floor(lgDay() / 7); }
+function lgLeft(){ var d = lgDay(); return 7 - (d - Math.floor(d / 7) * 7); }
+function lgIds(run){ var s = LEAGUE_SETS[run.pos], l = s.length; return s[(((run.n - MATCH_FIRST) % l) + l) % l].split(" "); }
+function lgRuns(){ return store.get("lgRuns", []); }
+function lgRun(n){ return lgRuns().filter(function(r){ return r.n === n; })[0] || null; }
+function lgSave(run){ store.set("lgRuns", lgRuns().filter(function(r){ return r.n !== run.n; }).concat([run]).slice(-20)); }
+function lgPos(){ return profile && LG_POS.indexOf(profile.pos) >= 0 ? profile.pos : store.get("lgPos", null); }
+function lgMine(){ return store.get("lgCache", {leagues:[]}).leagues; }
+function lgKey(){
+  var k = store.get("lgKey", null);
+  if (!k){ k = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(24)), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); store.set("lgKey", k); }
+  return k;
+}
+function lgCall(fn, args){
+  var stop = window.AbortController ? new AbortController() : null, timer = setTimeout(function(){ if (stop) stop.abort(); }, 12000);
+  return fetch(LG_URL + fn, {method:"POST", cache:"no-store", signal:stop ? stop.signal : undefined,
+    headers:{apikey:LG_KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)}).then(function(r){
+    return r.json().then(function(d){ if (!r.ok) throw new Error(d && /^lg_/.test(d.message) ? d.message : "lg_net"); return d; });
+  }).then(function(d){ clearTimeout(timer); return d; }, function(e){ clearTimeout(timer); throw /^lg_/.test(e.message) ? e : new Error("lg_net"); });
+}
+function lgErr(e){ return t(T["lg.e." + e.message] ? "lg.e." + e.message : "lg.e.lg_net"); }
+
+// שולח ציונים שעוד לא נשלחו, ואז מביא את הטבלאות. ציון שלא יצא בגלל האינטרנט יוצא בפעם הבאה
+var lgState = "", lgNote = "", lgManage = "", lgSyncing = null;
+function lgSync(){
+  if (!store.get("lgKey", null)) return Promise.resolve();
+  if (lgSyncing) return lgSyncing;
+  lgState = "load"; lgPaint();
+  var wait = lgRuns().filter(function(r){ return r.score != null && !r.sent; }).map(function(r){
+    return lgCall("lg_score", {p_secret:lgKey(), p_week:r.n, p_pos:r.pos, p_score:r.score, p_avg:r.avg == null ? null : Math.round(r.avg * 1000)})
+      .then(function(ok){ if (ok){ r.sent = 1; lgSave(r); } }, function(e){ if (e.message !== "lg_week") throw e; r.sent = "late"; lgSave(r); if (r.n === lgWeek()) lgNote = t("lg.e.lg_week"); });
+  });
+  lgSyncing = Promise.all(wait).then(function(){ return lgCall("lg_tables", {p_secret:lgKey()}); }).then(function(d){ store.set("lgCache", d); lgState = ""; }, function(){ lgState = "net"; })
+    .then(function(){ lgSyncing = null; lgPaint(); });
+  return lgSyncing;
+}
+function lgPaint(){
+  if (!el("s-league").hidden) renderLeague();
+  if (!el("s-testEnd").hidden && test.lg) lgPlaceText();
+  if (!el("s-home").hidden) lgTile();
+}
+function lgTile(){
+  var r = lgRun(lgWeek()), any = lgMine().length;
+  el("mTestT").textContent = t("lg.title");
+  el("mTestS").textContent = !any ? t("lg.sub") : r && r.score != null ? t("lg.subDone", {n:r.score}) : t(r ? "lg.subHalf" : "lg.subWait");
+  el("mTest").classList.toggle("fresh", !!any && !(r && r.score != null));
+}
+function openLeague(){ lgNote = ""; lgManage = ""; nav("league"); lgSync(); }
+
+function lgLink(code){ return location.origin + location.pathname + "?league=" + code; }
+function lgWa(text){ return "https://wa.me/?text=" + encodeURIComponent(text); }
+function lgBtn(cls, text, fn){ var b = h("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }
+
+function renderLeague(){
+  var cur = lgWeek(), run = lgRun(cur), done = run && run.score != null, cache = store.get("lgCache", null), list = lgMine(), stale = cache && cache.week !== cur;
+  el("lgTitle").textContent = t("lg.title"); el("lgClose").setAttribute("aria-label", t("ui.close"));
+  var body = el("lgBody"); body.innerHTML = "";
+  var st = h("p", "lg-st", lgNote || (lgState === "net" ? t("lg.e.lg_net") : lgState === "load" ? t("lg.load") : "")); st.setAttribute("role", "status");
+  st.hidden = !st.textContent; body.appendChild(st);
+  if (lgState === "net") body.appendChild(lgBtn("secondary", t("lg.retry"), function(){ lgNote = ""; lgSync(); }));
+  if (!list.length){
+    var ul = h("ul", "t-steps rules");
+    ["lg.h1","lg.h2","lg.h3"].forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k))); ul.appendChild(li); });
+    body.appendChild(ul);
+    body.appendChild(lgBtn("primary", t("lg.new"), function(){ openLgForm(null); }));
+  } else {
+    if (done) body.appendChild(h("p", "lg-mine", t("lg.mine", {n:run.score})));
+    else body.appendChild(lgBtn("primary", t(run ? "lg.go" : "lg.play"), openLgIntro));
+    var left = lgLeft();
+    body.appendChild(h("p", "muted lg-left", left <= 2 ? t("lg.left" + left) : t("lg.left", {n:left})));
+    list.forEach(function(l){ body.appendChild(lgCard(l, stale)); });
+    body.appendChild(lgBtn("secondary", t("lg.new2"), function(){ openLgForm(null); }));
+  }
+  body.appendChild(lgBtn("secondary", t("lg.solo"), function(){ openTest(lgPos() || "CB"); }));
+  if (!profile && list.length) body.appendChild(lgBtn("secondary", t("ts.join"), startOnboarding));
+}
+function lgCard(l, stale){
+  var c = h("div", "card section-gap lg-card"), manage = lgManage === l.code;
+  var head = h("h3"); head.appendChild(h("bdi", "", l.name)); c.appendChild(head);
+  var ol = h("ul", "res-list");
+  l.rows.forEach(function(r){
+    var li = h("li", r.me ? "me" : ""), sc = stale ? null : r.score;
+    li.appendChild(h("span", "mk " + (sc != null && r.place === 1 ? "ok" : "no"), sc == null ? "–" : r.place));
+    var nm = h("span", "nm"); nm.appendChild(h("bdi", "", r.nick)); if (r.me) nm.appendChild(document.createTextNode(" " + t("lg.me")));
+    nm.appendChild(h("small", "muted", t("pos." + r.pos))); li.appendChild(nm);
+    if (manage && l.owner && !r.me) li.appendChild(lgSure("tm lg-x", t("lg.out"), function(){ return lgCall("lg_remove", {p_secret:lgKey(), p_code:l.code, p_member:r.id}); }));
+    else li.appendChild(h("span", sc == null ? "tm" : "tm pt", sc == null ? t("lg.none") : sc));
+    ol.appendChild(li);
+  });
+  c.appendChild(ol);
+  var win = stale ? [] : (l.last || []).filter(function(r){ return r.place === 1; }), mine = stale ? null : (l.last || []).filter(function(r){ return r.me; })[0];
+  if (win.length){
+    var p = h("p", "muted lg-last", t(win.length > 1 ? "lg.lastN" : "lg.last") + " ");
+    win.forEach(function(r, i){ if (i) p.appendChild(document.createTextNode(", ")); p.appendChild(h("bdi", "", r.nick)); });
+    p.appendChild(document.createTextNode(" " + t("lg.lastScore", {n:win[0].score}) + (mine && mine.place > 1 ? " " + t("lg.lastMe", {n:mine.place}) : "")));
+    c.appendChild(p);
+  }
+  if (l.rows.length === 1) c.appendChild(h("p", "lg-alone", t("lg.alone")));
+  var a = h("a", (l.rows.length === 1 ? "primary" : "secondary") + " wa", t("lg.invite")); a.target = "_blank"; a.rel = "noopener";
+  a.href = lgWa(t("lg.inviteMsg", {name:l.name}) + "\n" + lgLink(l.code)); c.appendChild(a);
+  var acts = h("div", "t-acts");
+  acts.appendChild(lgBtn("secondary", t("lg.copy"), function(e){ copyText(lgLink(l.code), e.currentTarget); }));
+  acts.appendChild(lgBtn("secondary", t(manage ? "lg.manageEnd" : "lg.manage"), function(){ lgManage = manage ? "" : l.code; renderLeague(); }));
+  c.appendChild(acts);
+  if (manage){
+    c.appendChild(lgSure("secondary", t("lg.leave"), function(){
+      return lgCall("lg_leave", {p_secret:lgKey(), p_code:l.code}).then(function(){ lgManage = ""; lgResend(); });
+    }));
+    c.appendChild(h("p", "muted", t(l.owner ? "lg.leaveNoteOwner" : "lg.leaveNote")));
+  }
+  return c;
+}
+// פעולה שאי אפשר לבטל: לחיצה ראשונה שואלת, שנייה מבצעת
+function lgSure(cls, text, fn){
+  var sure = false;
+  return lgBtn(cls, text, function(e){
+    var b = e.currentTarget;
+    if (!sure){ sure = true; b.textContent = t("lg.sure"); return; }
+    b.disabled = true;
+    fn().then(function(){ lgNote = ""; return lgSync(); }).catch(function(err){ lgNote = lgErr(err); renderLeague(); });
+  });
+}
+function lgResend(){ var r = lgRun(lgWeek()); if (r && r.sent){ r.sent = 0; lgSave(r); } }   // מי שיצא מכל הליגות נמחק מהשרת, אז הציון נשלח שוב בהצטרפות
+
+// ---------- פתיחת ליגה והצטרפות ----------
+var lgForm = null;
+function openLgForm(code){
+  if (code && lgMine().some(function(l){ return l.code === code; })){ openLeague(); return; }
+  lgForm = {code:code, name:"", nick:profile ? profile.name : store.get("lgNick", ""), pos:lgPos(), found:null, err:"", busy:!!code};
+  nav("lgForm");
+  if (!code) return;
+  var mine = lgForm;
+  lgCall("lg_peek", {p_code:code}).then(function(d){ mine.found = d; if (!d) mine.err = t("lg.e.lg_gone"); }, function(e){ mine.err = lgErr(e); mine.retry = true; })
+    .then(function(){ mine.busy = false; if (lgForm === mine && !el("s-lgForm").hidden) renderLgForm(); });
+}
+function renderLgForm(){
+  var f = lgForm, body = el("lfBody"); body.innerHTML = "";
+  el("lfClose").setAttribute("aria-label", t("ui.close"));
+  if (f.code && !f.found){
+    body.appendChild(h("h1", "", t("lg.title"))); var p = h("p", "lg-st", f.err || t("lg.load")); p.setAttribute("role", "status"); body.appendChild(p);
+    if (f.retry) body.appendChild(lgBtn("primary", t("lg.retry"), function(){ openLgForm(f.code); }));
+    return;
+  }
+  var h1 = h("h1", "", f.code ? t("lg.joinT") + " " : t("lg.newT")); if (f.code) h1.appendChild(h("bdi", "accent", f.found.name)); body.appendChild(h1);
+  if (f.code) body.appendChild(h("p", "muted", t(f.found.n === 1 ? "lg.joinSub1" : "lg.joinSub", {n:f.found.n})));
+  var go = h("button", "primary", t(f.code ? "lg.join" : "lg.create")), err = h("p", "lg-st", f.err); err.setAttribute("role", "alert"); err.hidden = !f.err;
+  function check(){ go.disabled = f.busy || !f.nick.trim() || !f.pos || (!f.code && !f.name.trim()); }
+  function field(key, max, ph){
+    var id = "lf-" + key, lab = h("label", "lg-lab", t("lg.f." + key)), inp = h("input", "field"); lab.htmlFor = id;
+    inp.id = id; inp.type = "text"; inp.maxLength = max; inp.autocomplete = "off"; inp.placeholder = t(ph); inp.value = f[key];
+    inp.addEventListener("input", function(){ f[key] = inp.value; check(); });
+    body.appendChild(lab); body.appendChild(inp);
+  }
+  if (!f.code) field("name", 24, "lg.f.namePh");
+  field("nick", 16, "lg.f.nickPh");
+  if (!lgPos()){
+    var lab = h("div", "lg-lab", t("ts.pos")); lab.id = "lfPosL"; body.appendChild(lab);
+    var box = h("div", "lvl-pick two-col"); box.setAttribute("role", "group"); box.setAttribute("aria-labelledby", "lfPosL");
+    LG_POS.forEach(function(p){
+      var b = lgBtn("", t("pos." + p), function(){ f.pos = p; box.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === b)); }); check(); });
+      b.setAttribute("aria-pressed", String(p === f.pos)); box.appendChild(b);
+    });
+    body.appendChild(box);
+  }
+  body.appendChild(h("p", "muted", t("lg.privacy")));
+  body.appendChild(err); body.appendChild(go); check();
+  go.addEventListener("click", function(){
+    f.busy = true; f.err = ""; err.hidden = true; check(); go.textContent = t("lg.wait");
+    var a = {p_secret:lgKey(), p_nick:f.nick.trim(), p_pos:f.pos};
+    if (f.code) a.p_code = f.code; else a.p_name = f.name.trim();
+    lgCall(f.code ? "lg_join" : "lg_create", a).then(function(){
+      store.set("lgNick", f.nick.trim()); store.set("lgPos", f.pos); lgResend();
+      if (location.search) history.replaceState(null, "", location.pathname);
+      return lgSync().then(function(){
+        if (lgForm !== f || el("s-lgForm").hidden) return;
+        lgNote = lgState === "net" ? "" : t(f.code ? "lg.joined" : "lg.created"); lgManage = "";
+        if (f.code && !lgRun(lgWeek())) openLgIntro(); else nav("league");
+      });
+    }).catch(function(e){ f.busy = false; f.err = lgErr(e); if (lgForm === f && !el("s-lgForm").hidden) renderLgForm(); });
+  });
+}
+function lgHome(){ if (location.search) history.replaceState(null, "", location.pathname); nav(profile ? "home" : "splash"); }
+
+// ---------- המשחק של השבוע ----------
+function openLgIntro(){
+  var n = lgWeek(), run = lgRun(n);
+  if (run && lgClose(run).score != null){ showLgRun(run); return; }
+  test = {lg:n, pos:run ? run.pos : lgPos()}; nav("testIntro");
+}
+function lgClose(run){
+  if (run.score != null || run.res.length < lgIds(run).length) return run;
+  run.score = Math.round(run.res.reduce(function(s, x){ return s + testPoints(x); }, 0));
+  run.ok = run.res.filter(function(x){ return x.ok; }).length; run.avg = avgRt(run.res);
+  lgSave(run); logUse("t");
+  return run;
+}
+function startLgRun(){
+  var run = lgRun(test.lg) || {n:test.lg, pos:test.pos, res:[]}, ids = lgIds(run);
+  if (test.lg !== lgWeek()){ openLgIntro(); return; }          // השבוע התחלף בזמן שהמסך היה פתוח
+  if (lgClose(run).score != null){ showLgRun(run); return; }
+  session = {kind:"league", total:ids.length, results:run.res.slice(), match:run, save:lgSave};
+  queue = ids.slice(run.res.length); sessionTotal = ids.length;
+  next();
+}
+function showLgRun(run){
+  var prev = lgRuns().filter(function(x){ return x.n < run.n && x.score != null; }).sort(function(a, b){ return b.n - a.n; })[0];
+  test = {lg:run.n, pos:run.pos};
+  session = {kind:"league", total:run.res.length, results:run.res, match:run, test:{res:{pos:run.pos, score:run.score, ok:run.ok, avg:run.avg}, prev:prev || null}};
+  nav("testEnd"); lgSync();
+}
+function lgPlaceText(){
+  var box = el("tePlace"); box.innerHTML = ""; box.hidden = false;
+  var run = lgRun(test.lg), cache = store.get("lgCache", null);
+  if (run && run.sent === "late") box.appendChild(h("div", "", t("lg.e.lg_week")));
+  else if (lgState === "net") box.appendChild(h("div", "", t("lg.unsent")));
+  else if (lgState === "load" || !run.sent) box.appendChild(h("div", "", t("lg.sending")));
+  else if (cache && cache.week === test.lg) cache.leagues.forEach(function(l){
+    var me = l.rows.filter(function(r){ return r.me; })[0], n = l.rows.filter(function(r){ return r.score != null; }).length;
+    if (!me || me.place == null) return;
+    var d = h("div"); d.appendChild(h("bdi", "", l.name)); d.appendChild(document.createTextNode(": " + (n === 1 ? t("lg.firstIn") : t("lg.place", {n:me.place, total:n})))); box.appendChild(d);
+  });
+  box.hidden = !box.childNodes.length;
+}
+el("lgClose").addEventListener("click", lgHome);
+el("lfClose").addEventListener("click", function(){ if (lgForm && lgForm.code) lgHome(); else nav("league"); });
 
 // ================= סיכום משחק =================
 var MA = [
@@ -2708,7 +3036,7 @@ function next(){
   if (!queue.length){ endSession(); return; }
   var id = queue.shift();
   var vary = session && (session.kind === "daily" || session.kind === "warmup"), mine = session;
-  getJSON("scenarios/" + id + ".json").then(function(d){ if (session === mine) setup(makeVariant(d, vary)); }).catch(function(e){ if (session !== mine) return; if (mine.kind === "test" || mine.kind === "weekly"){ el("tiLast").textContent = ""; nav("testIntro"); el("tiLast").textContent = t("ts.net"); return; } alert(e.message); nav(profile ? "home" : "onboard"); });
+  getJSON("scenarios/" + id + ".json").then(function(d){ if (session === mine) setup(makeVariant(d, vary)); }).catch(function(e){ if (session !== mine) return; if (timed(mine.kind)){ el("tiLast").textContent = ""; nav("testIntro"); el("tiLast").textContent = t("ts.net"); return; } alert(e.message); nav(profile ? "home" : "onboard"); });
 }
 
 function endSession(){
@@ -2723,6 +3051,7 @@ function endSession(){
   else if (kind === "calib") nav("calibResult");
   else if (kind === "warmup") nav("warmupDone");
   else if (kind === "weekly") showMatch(matchClose(session.match));
+  else if (kind === "league") showLgRun(lgClose(session.match));
   else if (kind === "panel") openSend("panel");
   else nav("dev");
 }
@@ -2731,7 +3060,7 @@ function quitSession(){
   queue = []; stopLoop(); el("sheetWrap").hidden = true;
   var kind = session ? session.kind : "single";
   session = null;
-  if (kind === "test" || kind === "weekly"){ nav("testIntro"); return; }
+  if (timed(kind)){ nav("testIntro"); return; }
   if (kind === "calib"){ nav("home"); return; }
   if (kind === "single" || kind === "panel"){ nav("dev"); return; }
   nav("home");
@@ -2740,9 +3069,9 @@ function quitSession(){
 function recordResult(){
   var r = {id:sc.id, pos:sc.position, tags:sc.tags || [], ok:S.choice === sc.correctOptionId, rt:S.rt, scans:S.fog ? S.scans : null,
            choice:S.choice, day:today(), ts:Date.now(), kind:session ? session.kind : "single"};
-  if (session && session.kind === "weekly"){
+  if (session && session.save){
     session.results.push(testResult(r));
-    session.match.res = session.results.slice(); saveMatch(session.match);
+    session.match.res = session.results.slice(); session.save(session.match);
   } else if (session) session.results.push(session.kind === "test" ? testResult(r) : r);
   if (r.kind === "panel"){
     var pn = panelData(); pn.answers[sc.id] = {c:S.choice, ok:r.ok, rt:S.rt, dis:false}; store.set("panel", pn);
@@ -2823,7 +3152,7 @@ function renderWarmupDone(){
 }
 el("wdBtn").addEventListener("click", function(){ nav("home"); });
 
-var RENDER = {testIntro:renderTestIntro, testEnd:renderTestEnd, send:renderSend, splash:renderSplash, onboard:renderOnboard, calibIntro:renderCalibIntro, calibResult:renderCalibResult, waitlist:renderWaitlist,
+var RENDER = {league:renderLeague, lgForm:renderLgForm, testIntro:renderTestIntro, testEnd:renderTestEnd, send:renderSend, splash:renderSplash, onboard:renderOnboard, calibIntro:renderCalibIntro, calibResult:renderCalibResult, waitlist:renderWaitlist,
   home:renderHome, progress:renderProgress, profile:renderProfile, dev:renderDev, review:renderReview, summary:renderSummary, warmupDone:renderWarmupDone, match:renderMatch};
 
 // ================= מנוע התרחישים (מהנגן) =================
@@ -3068,7 +3397,7 @@ function loop(now){
   }
   if (S.phase === "outcome" && now - S.oStart >= S.out.durationMs + 700){
     S.phase = "after";
-    if (session && (session.kind === "test" || session.kind === "weekly")) next();
+    if (session && timed(session.kind)) next();
     else if (!S.solution) openSheet(); else el("sheetWrap").hidden = false;
   }
   el("hint").hidden = !(S.fog && S.scans === 0 && (S.phase === "run" || S.phase === "decide"));
@@ -3083,7 +3412,7 @@ function setup(data){
   S = {phase:"idle", fog:!!settings.fog, scans:0, scanStart:-1e9, choice:null, solution:false};
   var kind = session ? session.kind : "";
   sc.decisionWindowMs = Math.round(mySecs() * 1000 * (sc.decisionWindowMs / 5000));
-  if (kind === "test" || kind === "weekly"){ sc.decisionWindowMs = TEST_MS; S.fog = false; }   // אותם תנאים לכולם
+  if (timed(kind)){ sc.decisionWindowMs = TEST_MS; S.fog = false; }   // אותם תנאים לכולם
   el("pTitle").className = "display"; el("pTitle").textContent = tS(sc.id + ".title");
   el("pIntro").textContent = tS(sc.id + ".intro");
   el("introBox").hidden = false; el("introFoot").hidden = false;
@@ -3178,7 +3507,7 @@ function buildIntro(){
   var secs = (sc.decisionWindowMs / 1000).toString().replace(".0", "");
   var items = [["1", t("ui.rule1")], ["2", sc.type === "marking" ? t("ui.rule2mark") : t("ui.rule2", {s:secs})], ["3", S.fog ? t("ui.rule3fog") : t("ui.rule3")]];
   var ul = el("rules"); ul.innerHTML = "";
-  if (session && (session.kind === "test" || session.kind === "weekly")) items = [];
+  if (session && timed(session.kind)) items = [];
   items.forEach(function(it){ var li = h("li"); li.appendChild(h("b", "", it[0])); li.appendChild(h("span", "", it[1])); ul.appendChild(li); });
 }
 
@@ -3190,8 +3519,8 @@ function startRun(){
   if (ans === "options") evenOptions();
   el("scanBtn").hidden = !S.fog;
   S.phase = "countdown";
-  if (session && session.kind === "weekly"){   // פעם אחת: המצב נספר ברגע שמתחילים, ויציאה באמצע שלו היא פספוס
-    session.match.res = session.results.concat([testResult({id:sc.id, ok:false, rt:null})]); saveMatch(session.match);
+  if (session && session.save){   // פעם אחת: המצב נספר ברגע שמתחילים, ויציאה באמצע שלו היא פספוס
+    session.match.res = session.results.concat([testResult({id:sc.id, ok:false, rt:null})]); session.save(session.match);
   }
   resize(); window.scrollTo(0, 0);
   el("timerBar").style.width = "100%";
