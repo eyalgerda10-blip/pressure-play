@@ -755,6 +755,10 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <button class="primary" id="nextBtn"></button>
     <button class="secondary" id="solBtn"></button>
     <button class="disagree" id="disBtn" aria-pressed="false" hidden></button>
+    <div id="disWhy" hidden>
+      <label for="disNote" id="disNoteL" style="display:block;font-weight:700;margin-top:12px"></label>
+      <textarea class="note" id="disNote" style="min-height:72px;margin-top:6px"></textarea>
+    </div>
   </div>
 </div>
 
@@ -1446,9 +1450,13 @@ function rvSeed(){
 }
 function rvAll(){ return store.get("review", {}); }
 // מה קרה לפני שהיה מסך אישור: מצב ששיחקו בו, או שסומן בו "לא מסכים". זה לא נחשב אישור
+function rvOldNote(id){
+  var a = panelData().answers[id], n = a ? [a.dis && a.n, a.f && a.f.dis && a.f.n].filter(Boolean) : [];
+  return n.length ? " " + t("rv.oldNote", {x:n.join(" / ")}) : "";
+}
 function rvOld(id){
   var a = panelData().answers[id];
-  return a && a.dis ? "dis" : a || attempts().some(function(x){ return x.id === id; }) ? "played" : "";
+  return a && (a.dis || a.f && a.f.dis) ? "dis" : a || attempts().some(function(x){ return x.id === id; }) ? "played" : "";
 }
 function rvIds(pos){ return index.filter(function(s){ return s.position === pos; }).map(function(s){ return s.id; }); }
 function rvCountOf(ids, v){ var a = rvAll(); return ids.filter(function(id){ return a[id] && (!v || a[id].v === v); }).length; }
@@ -1537,7 +1545,7 @@ function rvOpen(pos, ids, i){
     el("rvDebate").hidden = !RV_DEBATE[d.id];
     el("rvDebate").textContent = RV_DEBATE[d.id] ? t("rv.debate." + d.id) : "";
     var was = rvOld(d.id);
-    el("rvOld").hidden = !was; el("rvOld").textContent = was ? t(was === "dis" ? "rv.oldDis" : "rv.oldPlayed") : "";
+    el("rvOld").hidden = !was; el("rvOld").textContent = was ? t(was === "dis" ? "rv.oldDis" : "rv.oldPlayed") + rvOldNote(d.id) : "";
     el("rvBack").textContent = t("rv.back"); el("rvBack").disabled = i === 0;
     el("rvSkip").textContent = t("rv.skip"); el("rvSkip").disabled = i === ids.length - 1;
     var r = rvAll()[d.id];
@@ -2386,14 +2394,21 @@ el("disBtn").addEventListener("click", function(){
   var b = el("disBtn"), on = b.getAttribute("aria-pressed") !== "true";
   b.setAttribute("aria-pressed", String(on));
   b.textContent = on ? t("pn.disagreeOn") : t("pn.disagree");
-  var pn = panelData(), a = pn.answers[sc.id]; if (a && S.follow) a = a.f; if (a){ a.dis = on; store.set("panel", pn); }
+  var pn = panelData(), a = panelAnswer(pn); if (a){ a.dis = on; store.set("panel", pn); }
+  el("disWhy").hidden = !on;
+  if (on){ el("disNote").focus(); el("disWhy").scrollIntoView({block:"end"}); }
+});
+// ההערה נשמרת תוך כדי כתיבה, יחד עם התשובה לאותו מצב
+function panelAnswer(pn){ var a = pn.answers[sc.id]; return a && S.follow ? a.f : a; }
+el("disNote").addEventListener("input", function(){
+  var pn = panelData(), a = panelAnswer(pn); if (a){ a.n = this.value.replace(/\s+/g, " ").trim(); store.set("panel", pn); }
 });
 
 var sendSource = "attempts";
 function sendRows(){
   if (sendSource === "panel"){
     var a = panelData().answers;
-    return index.filter(function(s){ return a[s.id]; }).map(function(s){ var x = a[s.id]; return {id:s.id, c:x.c, ok:x.ok, rt:x.rt, dis:x.dis, f:x.f}; });
+    return index.filter(function(s){ return a[s.id]; }).map(function(s){ var x = a[s.id]; return {id:s.id, c:x.c, ok:x.ok, rt:x.rt, dis:x.dis, n:x.n, f:x.f}; });
   }
   var last = {};
   attempts().forEach(function(x){ last[x.id] = x; });
@@ -2407,7 +2422,7 @@ function buildMessage(){
   var rows = sendRows(), ok = rows.filter(function(r){ return r.ok; }).length, dis = rows.filter(function(r){ return r.dis || (r.f && r.f.dis); }).length;
   var lines = [t("sd.msgHead", {name:profile ? profile.name : "", pos:profile ? t("pos." + profile.pos) : ""}),
                t(sendSource === "panel" ? "sd.msgPanel" : "sd.msgTry", {n:rows.length, ok:ok}), ""];
-  function row(name, r){ lines.push(name + ": " + (r.c || t("sd.none")) + " " + (r.ok ? "\u2713" : "\u2717") + " " + (r.rt == null ? "-" : (r.rt / 1000).toFixed(1)) + (r.dis ? " \u2691" : "")); }
+  function row(name, r){ lines.push(name + ": " + (r.c || t("sd.none")) + " " + (r.ok ? "\u2713" : "\u2717") + " " + (r.rt == null ? "-" : (r.rt / 1000).toFixed(1)) + (r.dis ? " \u2691" + (r.n ? " " + r.n : "") : "")); }
   rows.forEach(function(r){ row(r.id, r); if (r.f) row(r.id + " " + t("fu.msg"), r.f); });
   if (dis) lines.push("", t("sd.flagKey"));
   var note = el("sdNote").value.trim();
@@ -3244,6 +3259,8 @@ function openSheet(){
   dis.hidden = kind !== "panel";
   dis.setAttribute("aria-pressed", "false");
   dis.textContent = t("pn.disagree");
+  el("disWhy").hidden = true; el("disNote").value = "";
+  el("disNoteL").textContent = t("pn.why");
   el("sheetWrap").hidden = false;
   el("nextBtn").focus();
 }
