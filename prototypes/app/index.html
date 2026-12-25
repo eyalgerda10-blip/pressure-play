@@ -1561,7 +1561,8 @@ function qItems(mode){
     if (mode === "pos"){
       var mt = c.outcome.tracks.me; if (!mt) return;
       var ideal = trackEnd(mt);
-      if (meters(ideal, freezeOf(d, "me")) >= 3) items.push({d:d, ideal:ideal});
+      // מצבים שבהם הכדור אצלך לא מתאימים: מזיזים אותך, והכדור היה נשאר לבד
+      if (meters(ideal, freezeOf(d, "me")) >= 3 && meters(freezeOf(d, "me"), freezeOf(d, "ball")) >= 3) items.push({d:d, ideal:ideal});
     } else if (mode === "risk"){
       if (d.type !== "decision") return;
       d.options.forEach(function(o){
@@ -1681,6 +1682,27 @@ function scanSlider(){
   box.hidden = false;
 }
 
+// "איפה אתה עומד?": מתחילים במקום לא הגיוני, רחוק מהתשובה, בכל פעם בצד אחר.
+// לא על שחקן אחר, לא על הכדור, ולא ליד המקום הרגיל של השחקן במצב.
+var POS_FAR = 25;   // לפחות כמה מטרים בין ההתחלה לתשובה הנכונה
+function posStart(ideal){
+  var top = Math.max(VT, 0) + 0.06, bot = Math.min(VB, 1) - 0.04, own = freezePos("me"), a = [], far = 0;
+  var others = sc.entities.filter(function(e){ return e.id !== "me"; }).map(function(e){ return freezePos(e.id); });
+  for (var i = 0; i <= 10; i++) for (var j = 0; j <= 14; j++){
+    var q = {x:0.06 + 0.088 * i, y:top + (bot - top) * j / 14};
+    if (meters(q, own) < 12 || others.some(function(o){ return meters(o, q) < 5; })) continue;
+    q.m = meters(q, ideal); q.dir = Math.floor((Math.atan2((q.y - ideal.y) * 105, (q.x - ideal.x) * 68) / Math.PI + 1) * 4) % 8;
+    far = Math.max(far, q.m); a.push(q);
+  }
+  a = a.filter(function(q){ return q.m >= Math.min(POS_FAR, far * 0.8); });
+  // קודם כיוון שעוד לא היה בסיבוב הזה, כדי שההתחלה לא תרמוז לאן ללכת
+  var fresh = a.filter(function(q){ return Q.used.indexOf(q.dir) < 0; }), from = fresh.length ? fresh : a;
+  var dirs = from.map(function(q){ return q.dir; }).filter(function(d, i, l){ return l.indexOf(d) === i; }), dir = pickOne(dirs);
+  Q.used.push(dir);
+  var w = pickOne(from.filter(function(q){ return q.dir === dir; }));
+  return {x:w.x, y:w.y};
+}
+
 function qNext(){
   cancelAnimationFrame(qRaf); qRaf = 0;
   el("scanSetup").hidden = true; el("levelSetup").hidden = true; el("qTimer").hidden = true; el("qCard").hidden = false;
@@ -1707,7 +1729,7 @@ function qNext(){
 
   if (Q.mode === "pos"){
     el("qPrompt").textContent = tS(sc.id + ".intro") + " " + t("q.pos.ask");
-    S.meAt = freezePos("me");
+    S.meAt = posStart(Q.cur.ideal);
     main.textContent = t("q.pos.confirm");
     S.qDraw = function(){ if (Q.state === "ask") ring(S.meAt, "#FFD23F", 0.2); };
   } else if (Q.mode === "scan"){
