@@ -1141,6 +1141,36 @@ function nextDebt(){      // הקרוב ביותר שחוזר
   return {day:days[0], n:days.filter(function(d){ return d === days[0]; }).length};
 }
 
+// ---------- בלי חזרות: מצב לא חוזר במוד לפני שראית את כל האחרים שמתאימים, ואז קודם הישן ביותר ----------
+// shown: לכל מוד, מתי כל מצב הוצג בו לאחרונה. מה שהוצג לפני שהרשימה הזו נוספה נלקח מהתוצאות השמורות
+var SHOWN_RECENT = 24;   // מצב שהיה בין ה־24 האחרונים בכל האפליקציה מחכה, גם אם במוד הזה עוד לא היה
+function shownAll(){
+  var m = store.get("shown", null);
+  if (m) return m;
+  m = {};
+  attempts().forEach(function(a){ var k = shownKey(a.kind); if (a.ts){ m[k] = m[k] || {}; m[k][a.id] = a.ts; } });
+  return m;
+}
+function shownKey(kind){ return kind === "calib" ? "daily" : kind; }   // שלושת המצבים הראשונים הם חלק מהאימון
+function markShown(kind, id){
+  var m = shownAll(), k = shownKey(kind);
+  m[k] = m[k] || {}; m[k][id] = Date.now(); store.set("shown", m);
+}
+// מחזיר לכל מצב מקום בתור: קודם מה שלא היה במוד, ובתוך זה מה שלא היה לאחרונה במוד אחר
+function shownRank(kind){
+  var m = shownAll(), mine = m[shownKey(kind)] || {}, any = {};
+  Object.keys(m).forEach(function(k){ if (k !== "riskOpt") Object.keys(m[k]).forEach(function(id){ any[id] = Math.max(any[id] || 0, m[k][id]); }); });
+  var recent = Object.keys(any).sort(function(a, b){ return any[b] - any[a]; }).slice(0, SHOWN_RECENT);
+  return function(id){ return {seen:!!mine[id], recent:recent.indexOf(id) >= 0, at:mine[id] || 0}; };
+}
+// fit: כמה המצב מתאים (רמה, עמדה, נושא). קובע רק בין מצבים שעוד לא היו
+function byShown(list, kind, idOf, fit){
+  var rank = shownRank(kind);
+  return list.map(function(x){ return {x:x, r:rank(idOf(x)), v:fit(x)}; }).sort(function(a, b){
+    return a.r.seen - b.r.seen || a.r.recent - b.r.recent || a.r.at - b.r.at || b.v - a.v;
+  });
+}
+
 function planDaily(){
   var last = lastById(), k = topicKey(), level = levelTarget(), n = 0;
   var all = index.filter(function(s){ return s.position === profile.pos; }), open = debts().open;
@@ -1159,10 +1189,14 @@ function planDaily(){
     return v;
   }
   // הנושא של השחקן מקבל עד 4 מצבים באימון, והשאר נשארים מגוונים
-  var list = mine.map(function(s){ return {s:s, v:score(s), topic:onTopic(s, k)}; })
-    .sort(function(a,b){ return b.v - a.v; })
-    .filter(function(x){ return !x.topic || ++n <= DAILY_COUNT - 2; })
-    .slice(0, DAILY_COUNT - due.length);
+  // קודם כל מה שעוד לא היה באימון. רק כשנגמר, חוזרים מהישן ביותר
+  var need = DAILY_COUNT - due.length;
+  var turn = byShown(mine, "daily", function(s){ return s.id; }, score).map(function(o){ return {s:o.x, seen:o.r.seen, topic:onTopic(o.x, k)}; });
+  function cap(x){ return !x.topic || ++n <= DAILY_COUNT - 2; }
+  var fresh = turn.filter(function(x){ return !x.seen; }), list = fresh.filter(cap).slice(0, need);
+  // נשארו רק מצבים מהנושא? עדיף מצב חדש מהנושא על פני מצב שכבר היה
+  fresh.forEach(function(x){ if (list.length < need && list.indexOf(x) < 0) list.push(x); });
+  list = list.concat(turn.filter(function(x){ return x.seen; }).slice(0, need - list.length));
   var why = {}, ago = {};
   list.forEach(function(x){ if (x.topic) why[x.s.id] = "topic"; });
   due.forEach(function(s){ why[s.id] = "debt"; ago[s.id] = dayGap(open[s.id], today()); });
@@ -1178,8 +1212,10 @@ function pickWarmup(){
   var open = debts().open;
   var mine = index.filter(function(s){ return s.position === profile.pos && !open[s.id]; });
   var easy = mine.filter(function(s){ return okIds[s.id] || s.difficulty === 1; });
+  // מעט קלים (למשל אחרי הרבה טעויות)? מוסיפים בינוניים, כדי שלא יחזרו אותם שלושה
+  if (easy.length < 9) easy = easy.concat(mine.filter(function(s){ return s.difficulty === 2 && easy.indexOf(s) < 0; }));
   if (easy.length < 3) easy = mine;
-  return shuffle(easy.slice()).slice(0, 3).map(function(s){ return s.id; });
+  return byShown(easy, "warmup", function(s){ return s.id; }, function(s){ return Math.random() - s.difficulty; }).slice(0, 3).map(function(o){ return o.x.id; });
 }
 
 // ================= התקדמות =================
@@ -1614,6 +1650,9 @@ function scanCount(key, list, edges, names, sign){
   if (!seen || !all || seen.i !== all.i) return null;
   return scanOpts(key, names.slice().reverse(), names[seen.i], seen.ids, scanLines(edges.slice(1, -1), []));
 }
+// הרמה קובעת אילו מצבים מתאימים: קל בלי הקשים, קשה בלי הקלים, בינוני הכל. בתוך זה, קודם הקרובים לרמה
+function qSuits(d){ return Math.abs(d.difficulty - LV[modeLevel(Q.mode)].diff) <= 1; }
+function qFit(d){ return -Math.abs(d.difficulty - LV[modeLevel(Q.mode)].diff) + (d.position === profile.pos ? 0.4 : 0) + Math.random() * 0.9; }
 // חמש שאלות שונות בסיבוב. קודם מה שלא נשאל לאחרונה, כדי שכל השאלות יגיעו
 function scanItems(){
   var seen = store.get("scanSeen", []);
@@ -1622,21 +1661,25 @@ function scanItems(){
 }
 // מוצא לשאלה מצב שבו התשובה ברורה. kinds: השאלה שתוכננה, ואם אין לה מצב, שאלה אחרת
 function scanFind(it){
-  var want = LV[Q.level].diff, asked = Q.items.map(function(x){ return x.q; });
+  var asked = Q.items.map(function(x){ return x.q; });
   var kinds = [it.q].concat(shuffle(Object.keys(SCAN_Q).filter(function(k){ return asked.indexOf(k) < 0; })));
-  var list = pool.map(function(d){ return {d:d, v:-Math.abs(d.difficulty - want) + (d.position === profile.pos ? 0.4 : 0) + Math.random() * 0.9 - (Q.used.indexOf(d.id) >= 0 ? 9 : 0)}; }).sort(function(a, b){ return b.v - a.v; });
-  for (var k = 0; k < kinds.length; k++) for (var i = 0; i < list.length; i++){
-    var d = list[i].d, c = corOpt(d), free = d.type === "decision" && typeof c.target === "string" && entTeam(d, c.target) === "home" ? c.target : null;
-    if (kinds[k] === "free" && !free) continue;
-    sc = makeVariant(d, true);
-    if (kinds[k] === "free") oneFree(sc, free);
-    qView();
-    var a = SCAN_Q[kinds[k]](scanScene(), {target:free});
-    if (!a) continue;
-    it.q = kinds[k]; Q.used.push(d.id);
-    var seen = store.get("scanSeen", []).filter(function(x){ return x !== it.q; }); seen.push(it.q); store.set("scanSeen", seen);
-    return a;
+  var turn = byShown(pool.filter(qSuits), "scan", function(d){ return d.id; }, qFit).filter(function(o){ return Q.used.indexOf(o.x.id) < 0; });
+  function find(list){
+    for (var k = 0; k < kinds.length; k++) for (var i = 0; i < list.length; i++){
+      var d = list[i].x, c = corOpt(d), free = d.type === "decision" && typeof c.target === "string" && entTeam(d, c.target) === "home" ? c.target : null;
+      if (kinds[k] === "free" && !free) continue;
+      sc = makeVariant(d, true);
+      if (kinds[k] === "free") oneFree(sc, free);
+      qView();
+      var a = SCAN_Q[kinds[k]](scanScene(), {target:free});
+      if (!a) continue;
+      it.q = kinds[k]; Q.used.push(d.id);
+      var seen = store.get("scanSeen", []).filter(function(x){ return x !== it.q; }); seen.push(it.q); store.set("scanSeen", seen);
+      return a;
+    }
   }
+  // עדיף שאלה אחרת על מצב חדש מאשר אותה שאלה על מצב שכבר היה
+  return find(turn.filter(function(o){ return !o.r.seen; })) || find(turn.slice(0, 20)) || find(turn);
 }
 function qView(){
   VT0 = VT = sc.view ? sc.view.top : 0.4; VB0 = VB = sc.view ? sc.view.bottom : 1.03;
@@ -1702,16 +1745,19 @@ function qItems(mode){
       });
     }
   });
-  // לפי הרמה: קודם תרחישים בקושי המתאים, קצת העדפה לעמדה של השחקן, והרבה אקראיות
-  var want = LV[modeLevel(mode)].diff;
-  function score(i){ return -Math.abs(i.d.difficulty - want) + (i.d.position === profile.pos ? 0.4 : 0) + Math.random() * 0.9; }
-  function pick(list, n){ return list.map(function(i){ return {i:i, v:score(i)}; }).sort(function(a, b){ return b.v - a.v; }).slice(0, n).map(function(x){ return x.i; }); }
-  if (mode === "risk"){   // 2–3 "עובר", השאר "מנצלים"
-    var nGood = Math.random() < 0.5 ? 2 : 3;
-    var good = pick(items.filter(function(i){ return !i.thief; }), nGood), bad = pick(items.filter(function(i){ return i.thief; }), Q_ROUNDS - good.length);
-    return shuffle(good.concat(bad));
-  }
-  return pick(items, Q_ROUNDS);
+  items = byShown(items.filter(function(i){ return qSuits(i.d); }), mode, function(i){ return i.d.id; }, function(i){ return qFit(i.d); }).map(function(o){ return o.x; });
+  if (mode === "pos") return shuffle(items.slice(0, Q_ROUNDS));
+  // "מה יקרה עכשיו?": 2–3 "עובר", השאר "מנצלים". כל מצב פעם אחת בסיבוב, וכשהוא חוזר, קודם בחירה שעוד לא הוצגה
+  var opts = shownAll().riskOpt || {}, left = {good:Math.random() < 0.5 ? 2 : 3}, out = [], done = {};
+  left.bad = Q_ROUNDS - left.good;
+  items.forEach(function(i){
+    if (out.length >= Q_ROUNDS || done[i.d.id]) return;
+    var can = items.filter(function(o){ return o.d === i.d && left[o.thief ? "bad" : "good"] > 0; });
+    if (!can.length) return;
+    can = shuffle(can).sort(function(a, b){ return (opts[a.d.id + ":" + a.optId] || 0) - (opts[b.d.id + ":" + b.optId] || 0); });
+    done[i.d.id] = 1; left[can[0].thief ? "bad" : "good"]--; out.push(can[0]);
+  });
+  return shuffle(out);
 }
 
 // "צילום מגרש": רק חבר אחד פנוי. לכל חבר אחר נצמד יריב שלא קשור ללחץ על הכדור. רק במשחק הזה, המצב עצמו לא משתנה
@@ -1838,6 +1884,7 @@ function qNext(){
   if (Q.i >= Q.items.length){ qEnd(); return; }
   var it = Q.items[Q.i]; el("qOpts").hidden = true; el("qGrade").classList.remove("low");
   if (Q.mode === "scan") Q.ask = scanFind(it); else { sc = makeVariant(it.d, true); }
+  markShown(Q.mode, sc.id); if (it.optId) markShown("riskOpt", sc.id + ":" + it.optId);
   // מה הנכון בגרסה הזו של המצב
   var cOpt = corOpt(sc);
   Q.cur = {ideal:cOpt.outcome.tracks.me ? trackEnd(cOpt.outcome.tracks.me) : null, target:it.target, thief:it.thief,
@@ -2742,6 +2789,7 @@ function setup(data){
   if (w) el("pWhy").textContent = w === "debt" ? t("why.debt", {n:plan.ago[sc.id]}) : t("why.topic", {topic:t("tp.about." + plan.topic)});
   buildIntro();
   buildOptions();
+  if (session && session.kind !== "panel" && session.kind !== "single") markShown(session.kind, sc.id);
   nav("play");
   el("stage").hidden = false;
   S.phase = "preview";
