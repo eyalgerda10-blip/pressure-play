@@ -25,6 +25,24 @@ if (/SamsungBrowser/i.test(navigator.userAgent)){
 if (!/[?&](app|s)=/.test(location.search) && !/\/app\//.test(document.referrer)) location.replace("../app/?home=1");
 else if (/[?&]app=/.test(location.search)) history.replaceState(null, "", location.pathname);
 </script>
+<script>
+// מסך תקלה אחד לכל המקרים, גם כשהקוד הראשי בכלל לא הגיע. שורת הקוד הקטנה עוזרת להבין מצילום מסך מה נכשל
+window.loadFailed = function(text, code, again){
+  var $ = function(i){ return document.getElementById(i); };
+  $("start").hidden = false; $("result").hidden = $("quit").hidden = $("hand").hidden = true;
+  $("title").textContent = "המגרש לא נטען"; $("how").textContent = text; $("code").textContent = "קוד: " + String(code || "?").slice(0, 70);
+  $("paces").hidden = $("go").hidden = true; $("retry").hidden = $("code").hidden = false;
+  $("retry").onclick = function(){
+    if (!again) return location.replace("?app=1");
+    $("paces").hidden = $("go").hidden = false; $("retry").hidden = $("code").hidden = true; $("title").textContent = "טוען…"; $("how").textContent = ""; again();
+  };
+};
+addEventListener("error", function(e){
+  if (window.__ready) return;
+  var s = e.target && e.target.src, m = s ? s.split("/").pop() : e.message;
+  if (s || e.message) document.getElementById("retry") && loadFailed(s ? 'החיבור נקטע באמצע הטעינה. תלחץ "לנסות שוב".' : 'משהו נתקע בדפדפן. תלחץ "לנסות שוב".', m);
+}, true);
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
@@ -48,14 +66,16 @@ canvas{position:absolute;inset:0;display:block}
 .shout.small{top:56%;font-size:20px;color:var(--marker)}
 .shout.l{left:max(20px,env(safe-area-inset-left))}.shout.r{right:max(20px,env(safe-area-inset-right))}
 .shout.c{left:50%;transform:translateX(-50%)}
-#quit{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:48px;height:48px;padding:0;border:0;background:rgba(23,58,44,.85);font-size:20px}
+#quit,#menu{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:48px;height:48px;padding:0;border:0;background:rgba(23,58,44,.85);font-size:20px}
 .tall #msg{top:calc(max(12px,env(safe-area-inset-top)) + 58px);width:max-content;max-width:92%}
 #hand{position:absolute;left:50%;bottom:42%;margin-left:-32px;pointer-events:none;animation:swipe 1.9s ease-in-out infinite}
 @keyframes swipe{0%{transform:translateX(74px);opacity:0}18%{opacity:1}72%{transform:translateX(-74px);opacity:1}100%{transform:translateX(-74px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#hand{animation:none}}
-#quit[hidden],#hand[hidden]{display:none}
+#quit[hidden],#hand[hidden],#result[hidden]~#menu{display:none}
+#menu{display:flex;align-items:center;justify-content:center}
+#menu svg,.big svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
 #result #again{flex:1 0 100%;min-height:52px;font-size:20px}
-#result .row button:not(.main){flex:1;border:0;text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+.big{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 8px;border:0;background:rgba(242,239,230,.14);font-size:18px;white-space:nowrap}
 .panel{position:absolute;background:var(--board);display:flex;flex-direction:column;justify-content:center;gap:12px}
 .panel[hidden]{display:none}
 #start{top:0;bottom:0;right:0;width:min(400px,54%);padding:18px max(22px,env(safe-area-inset-right)) 18px 22px}
@@ -82,6 +102,8 @@ p{margin:0;font-size:16px;color:var(--chalk);max-width:44ch}
 button{font:700 16px/1 Assistant,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px dashed rgba(242,239,230,.55);background:none;color:var(--chalk);cursor:pointer;touch-action:manipulation}
 button.main{background:var(--marker);color:var(--on);border:0;font:400 18px/1 "Secular One",sans-serif}
 button[aria-pressed=true]{border:2px solid var(--marker);color:var(--marker)}
+button:disabled{opacity:.4;cursor:default}
+#code{font-size:12px;color:var(--muted);text-align:right}
 button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 @media (max-height:360px),(max-width:360px){h1{font-size:22px}h2{font-size:19px}p{font-size:14px}.panel,#start{gap:7px}.stats b{font-size:21px}button{padding:0 12px;font-size:15px}}
 /* גלקסי: ראו ההסבר בראש הקובץ */
@@ -108,11 +130,13 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
       <button data-game="mark" aria-pressed="false"></button>
     </div>
     <p id="how"></p>
-    <div class="row" role="group" aria-label="קצב">
+    <div class="row" id="paces" role="group" aria-label="קצב">
       <button id="calm" aria-pressed="true">קצב רגוע</button>
       <button id="real" aria-pressed="false">קצב משחק</button>
     </div>
     <button class="main" id="go" disabled>למגרש</button>
+    <button class="main" id="retry" hidden>לנסות שוב</button>
+    <p id="code" dir="ltr" hidden></p>
   </section>
   <section class="panel" id="result" hidden>
     <h2 id="rTitle"></h2>
@@ -123,13 +147,13 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
     </div>
     <p id="seen"></p>
     <div class="row">
+      <button class="big" id="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5M4.600 9a8 8 0 1 1-.6 4.500"/></svg>שידור חוזר</button>
+      <button class="big" id="solve"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>הפתרון</button>
       <button class="main" id="again">עוד פעם</button>
-      <button id="solve">הפתרון</button>
-      <button id="replay">שידור חוזר</button>
-      <button id="menu">תפריט</button>
     </div>
   </section>
+  <button id="menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
-<script type="module" src="main.js?v=11"></script>
+<script type="module" src="main.js?v=12"></script>
 </body>
 </html>

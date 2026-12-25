@@ -1,5 +1,20 @@
 // לוגיקה בלי תצוגה: מיקומים לאורך זמן. x,y מנורמלים 0..1 כמו בקבצי התרחישים.
 export const W = 68, L = 105;
+
+// טעינה עקשנית: קובץ אחד שנתקע ברשת סלולרית לא מפיל את כל המסך. run מקבל סיומת לכתובת, שמהניסיון השני עוקפת עותק פגום בדפדפן
+export const loading = { done: 0, tick: null };
+export async function persist(file, run, tries = 4) {
+  for (let i = 0; ; i++) {
+    let timer;
+    try {
+      const got = await Promise.race([run(i ? `?r=${Date.now()}` : ''), new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout')), 20000 + i * 10000); })]);
+      loading.tick?.(++loading.done); return got;
+    } catch (e) {
+      if (i >= tries - 1) throw Object.assign(new Error(`${file} ${e?.message || 'network'}`), { file });
+      await new Promise(ok => setTimeout(ok, 400 * 2 ** i));
+    } finally { clearTimeout(timer); }
+  }
+}
 export const meters = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * L);
 
 export function at(track, t) {

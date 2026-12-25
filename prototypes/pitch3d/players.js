@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three.min.js';
-import { angleDiff } from './logic.js?v=11';
+import { angleDiff, persist } from './logic.js?v=12';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -56,15 +56,19 @@ function kitMaterial(m, kit, skin, number) {
 
 export async function loadPlayers(renderer) {
   const gl = new THREE.GLTFLoader(), tl = new THREE.TextureLoader(), A = './assets/';
-  const tex = async (f, srgb) => { const t = await tl.loadAsync(A + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const tex = async (f, srgb) => { const t = await persist(f, x => tl.loadAsync(A + f + x)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const glb = (f, tries) => persist(f, x => gl.loadAsync(A + f + x), tries);
   numbers = numberAtlas();
   models = await Promise.all(['p1', 'p2'].map(async p => {
-    const [g, body, mask, normal, head, hair] = await Promise.all([gl.loadAsync(A + p + '.glb'), tex(p + '_body.webp', 1), tex(p + '_mask.webp'), tex(p + '_normal.webp'), tex(p + '_head.webp', 1), p === 'p2' ? tex('p2_hair.webp', 1) : null]);
+    const [g, body, mask, normal, head, hair] = await Promise.all([glb(p + '.glb'), tex(p + '_body.webp', 1), tex(p + '_mask.webp'), tex(p + '_normal.webp'), tex(p + '_head.webp', 1), p === 'p2' ? tex('p2_hair.webp', 1) : null]);
     return { scene: g.scene, clips: g.animations, body, mask, normal, head, hair };
   }));
   models[1].clips = models[0].clips;
   for (const m of models) m.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'body') markArms(o); });
-  const ids = Object.keys(HEADS), hg = await gl.loadAsync(A + 'heads.glb'); heads = {};
+  // הראשים הנוספים והמחוות הם תוספת: אם הם לא הגיעו משחקים בלעדיהם
+  heads = {}; extra = {};
+  const ids = Object.keys(HEADS), hg = await glb('heads.glb', 2).catch(e => { console.warn(e); return null; });
+  if (!hg) return;
   await Promise.all(ids.map(async id => {
     const geo = n => { const o = hg.scene.getObjectByName(`${id}_${n}`); if (!o) return null; const g = o.geometry;
       g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint8Array.from(g.attributes._joint.array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(Uint8Array.from(g.attributes._weight.array), 4, true));
@@ -72,7 +76,7 @@ export async function loadPlayers(renderer) {
     const head = geo('head'), hair = geo('hair');
     const [map, hairMap] = await Promise.all([tex(id + '_head.webp', 1), hair ? tex(id + '_hair.webp', 1) : null]);
     heads[id] = { head, hair, map, hairMap, skin: new THREE.Color().setRGB(...HEADS[id]) };
-  }));
+  }).map(p => p.catch(e => console.warn(e))));
   // תנועות פלג גוף עליון שמולבשות על הריצה או העמידה
   extra = Object.fromEntries(hg.animations.map(c => [c.name, { dur: c.duration, tracks: c.tracks.filter(t => UPPER.test(t.name)).map(t => [t.name.split('.')[0], t.createInterpolant()]) }]));
 }

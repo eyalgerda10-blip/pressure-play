@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents } from './logic.js?v=11';
-import { loadPlayers, Player, crowdAtlas } from './players.js?v=11';
-import { buildStadium } from './stadium.js?v=11';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, persist, loading } from './logic.js?v=12';
+import { loadPlayers, Player, crowdAtlas } from './players.js?v=12';
+import { buildStadium } from './stadium.js?v=12';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -596,7 +596,7 @@ $('solve').onclick = () => { $('rTitle').textContent = 'הפתרון: ' + name(r
 
 /* ---------- טעינה ---------- */
 const files = {};
-const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); };
+const get = p => persist(p.split('/').pop(), async x => { const r = await fetch(p + x); if (!r.ok) throw new Error(r.status); return r.json(); });
 const file = id => files[id] ||= get(`../../content/scenarios/${id}.json`).catch(e => { delete files[id]; throw e; });
 const only = (new URLSearchParams(location.search).get('s') || '').replace(/[^\w-]/g, '');
 // שק מעורבב לכל מצב: אותו תרחיש לא חוזר עד שעברנו על כולם. נשמר במכשיר, כדי שגם אחרי רענון לא יתחילו מאותו מהלך
@@ -641,15 +641,22 @@ function setScenario(a) {
   for (const id in old.rings) { old.rings[id].removeFromParent(); old.rings[id].geometry.dispose(); old.rings[id].material.dispose(); }
 }
 async function load() {
-  layout();
+  layout(); loading.done = 0; loading.tick = n => { $('title').textContent = `טוען… ${Math.min(99, Math.round(n / 23 * 100))}%`; };
   const [a, b] = await Promise.all([file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), document.fonts.load('400 42px "Secular One"').catch(() => {})]);
   if (a.type !== 'decision') throw new Error('only decision scenarios');
   T_ = b; stadium = buildStadium(scene, renderer, crowdAtlas(renderer)); setScenario(a); lighten();
-  $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;
+  loading.tick = null; window.__ready = true; $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;
+  PASSES.forEach(id => file(id).catch(() => {}));   // כל המהלכים מראש, כדי שבאמצע המשחק לא תלויים ברשת
 }
 let prev = performance.now();
 renderer.setAnimationLoop(() => { const n = performance.now(); const d = (n - prev) / 1000; prev = n; fitScreen(); step(Math.min(.2, d), d); });
-load().catch(err => { console.error(err); $('title').textContent = 'התרחיש לא נטען'; $('how').textContent = 'תבדוק את החיבור ותרענן את העמוד.'; });
+// תקלת רשת: "לנסות שוב" ממשיך מאיפה שנעצר. כל תקלה אחרת, או כישלון שני: טעינה של העמוד מחדש
+let second = false;
+const start = () => load().catch(err => { console.error(err); loading.tick = null; window.loadFailed(err.file ? 'החיבור נקטע באמצע הטעינה. תלחץ "לנסות שוב".' : 'משהו נתקע בדפדפן. תלחץ "לנסות שוב".', err.message, err.file && !second ? () => { second = true; start(); } : null); });
+start();
+// אייפון משחרר לפעמים את הזיכרון הגרפי כשעוברים לאפליקציה אחרת
+gl.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => { if (renderer.getContext().isContextLost() && !document.hidden) window.loadFailed('המגרש נעצר. תלחץ "לנסות שוב".', 'context lost'); }, 4000); });
+gl.addEventListener('webglcontextrestored', () => location.replace('?app=1'));
 
 // לבדיקות אוטומטיות
 window.__p = { get players() { return players; }, cam, scene, renderer, get buf() { return buf; }, get quiz() { return quiz; }, get sc() { return sc; }, get play() { return play; }, get game() { return game; }, mem: () => ({ ...renderer.info.memory }), get mode() { return mode; }, get t() { return t; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, get scan() { return scan; }, info: renderer.info, get crowd() { return stadium.count; }, get level() { return level; }, get queued() { return queued; }, get out() { return decided && decided.outcome.state; },
