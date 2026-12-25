@@ -117,6 +117,7 @@ button:focus-visible,input:focus-visible,label:focus-within,a:focus-visible{outl
 .modes{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .mode{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;text-align:start;border:var(--dash);border-radius:4px;background:var(--board-2);padding:10px 14px}
 .mode:disabled{opacity:.75;cursor:default}
+.mode.fresh{border:2px solid var(--marker)}
 .mode .ic{width:42px;height:42px;border-radius:4px;background:var(--board-dark);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mode b{display:block;font-family:"Secular One",sans-serif;font-weight:400;font-size:19px;line-height:1.2}
 .mode .sub{display:block;font-size:14px;color:var(--chalk-muted)}
@@ -281,6 +282,7 @@ canvas{display:block;width:100%}
 #s-play.live #pTitle.ask{background:rgba(23,58,44,.92);border-radius:4px;padding:6px 10px;margin-inline-end:8px}
 #s-play.live .stage{margin-top:-16px}
 #s-play.live .caption,#s-play.live .hint{top:62px}
+.app:has(#s-play.live),.app:has(#s-q:not([hidden])){padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 /* מחשב, או טלפון לרוחב: המגרש ממלא את הגובה ואת כל הרוחב, והתשובות בטור מימין */
 body.wide{--side:clamp(230px,27vw,380px)}
 body.wide #s-play,body.wide #s-q:has(#qCard:not([hidden])){position:fixed;z-index:12;top:0;bottom:0;right:0;width:var(--side);overflow:auto;background:var(--board);
@@ -304,6 +306,9 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
   body.wide .card.intro{font-size:16px;padding:10px 12px} body.wide #introFoot{position:sticky;bottom:0} body.wide .primary{min-height:48px;margin-top:8px}}
 
 /* סיכום */
+.debt{border:2px solid var(--marker);border-radius:4px;padding:10px 14px;margin:12px 0 4px}
+.debt b{display:block;font-family:"Secular One",sans-serif;font-weight:400;font-size:22px;line-height:1.2;color:var(--marker)}
+.debt span{font-size:15px}
 .prin{border-inline-start:4px solid var(--marker);padding:2px 12px;margin:12px 0 4px}
 .prin .k{font-size:13px;font-weight:700;color:var(--marker)}
 .prin .v{font-size:18px;font-weight:700;line-height:1.35}
@@ -457,18 +462,20 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
       </div>
       <button class="primary" id="dailyBtn"></button>
     </div>
+    <div class="card section-gap">
+      <div class="row"><b id="wkK"></b><span class="spacer"></span><span class="muted" id="wkV"></span></div>
+      <div class="week" id="wkBar"></div>
+      <div class="muted" id="wkNote" style="font-size:14px;margin-top:8px"></div>
+      <div id="skNote" style="font-size:15px;font-weight:600;margin-top:10px"></div>
+    </div>
     <h3 class="section-gap" id="modesH"></h3>
     <div class="modes">
+      <button class="mode" id="mWeek"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span><b id="mWeekT"></b><span class="sub" id="mWeekS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mTest"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6"/></svg></span><span><b id="mTestT"></b><span class="sub" id="mTestS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mPos"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span><b id="mPosT"></b><span class="sub" id="mPosS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mScan"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b id="mScanT"></b><span class="sub" id="mScanS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mRisk"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3-7 9-11 15-12"/><path d="M15 4l4 2-2 4"/><circle cx="12" cy="11" r="2.2" fill="#FFD23F"/></svg></span><span><b id="mRiskT"></b><span class="sub" id="mRiskS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="mode" id="mWeek"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span><b id="mWeekT"></b><span class="sub" id="mWeekS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="m3d"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20L8 9h8l6 11z"/><path d="M5 14.5h14"/><circle cx="12" cy="4.5" r="1.8" fill="#FFD23F"/></svg></span><span><b id="m3dT"></b><span class="sub" id="m3dS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    </div>
-    <div class="card section-gap">
-      <div class="row"><b id="wkK"></b><span class="spacer"></span><span class="muted" id="wkV"></span></div>
-      <div class="week" id="wkBar"></div>
     </div>
     <div class="two">
       <button class="secondary" id="matchTodayBtn">
@@ -618,6 +625,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <div class="big-stat" id="suBig"></div>
     <p class="muted" id="suBigL"></p>
     <div class="cmp" id="suCmp"></div>
+    <div class="debt" id="suDebt" hidden style="margin-top:14px"><b id="suDebtT"></b><span id="suDebtX"></span></div>
     <div class="field-card" id="suField" hidden></div>
     <div class="card section-gap"><h3 id="suListH" style="margin-bottom:6px"></h3><p class="muted" id="suTopic" style="margin:0 0 6px" hidden></p><ul class="res-list" id="suList"></ul></div>
     <div class="card coach"><div class="k" id="suCoachK"></div><div id="suCoach" style="font-size:18px;font-weight:600"></div></div>
@@ -680,6 +688,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <h2 id="rTitle"></h2>
     <div class="stat" id="rTime"></div>
     <p class="muted" id="rScans"></p>
+    <div class="debt" id="rDebt" hidden><b id="rDebtT"></b><span id="rDebtX"></span></div>
     <p id="rWhy"></p>
     <div class="prin" id="rPrin" hidden><div class="k" id="rPrinK"></div><div class="v" id="rPrinV"></div></div>
     <button class="primary" id="nextBtn"></button>
@@ -746,6 +755,7 @@ function boot(){
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
     staticTexts(); loadUse();
     var shared = /^(CB|DM|FB)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
+    if (new URLSearchParams(location.search).get("match")){ openMatch(); return; }
     if (shared){ openTest(shared[1], shared[2]); return; }
     var direct = new URLSearchParams(location.search).get("s");
     if (direct){ startSession("single", [direct]); return; }
@@ -924,24 +934,24 @@ function renderHome(){
   var greet = hr < 12 ? "home.morning" : hr < 17 ? "home.noon" : "home.evening";
   el("hHello").textContent = t(greet, {name:profile.name});
   el("hDate").textContent = new Date().toLocaleDateString("he-IL", {weekday:"long", day:"numeric", month:"long"});
-  var s = loadStreak(), done = s.last === today();
-  el("badgeNum").textContent = s.count;
-  el("badge").setAttribute("aria-label", t("ui.streakAria", {n:s.count}));
+  var tr = trainDays(), st = streakNow(), done = !!tr[today()];
+  el("badgeNum").textContent = st.n;
+  el("badge").setAttribute("aria-label", t("ui.streakAria", {n:st.n}));
   el("dailyK").textContent = t("home.for", {name:profile.name});
   el("dailyBig").textContent = t("ui.dailyTitle");
   homePlan = planDaily();
   el("dailyMeta").textContent = done ? t("ui.dailyDone")
+    : homePlan.due ? t(homePlan.due === 1 ? "db.meta1" : "db.meta", {n:DAILY_COUNT, k:homePlan.due})
     : homePlan.n ? t(homePlan.n === 1 ? "home.dailyTopic1" : "home.dailyTopic", {n:DAILY_COUNT, k:homePlan.n, topic:t("tp.about." + homePlan.topic)})
     : t("ui.dailyMeta", {n:DAILY_COUNT});
   el("dailyBtn").textContent = done ? t("ui.dailyAgain") : t("ui.dailyStart");
 
   // יעד שבועי: כמה ימים השבוע (מיום ראשון) היה אימון
-  var days = practicedDays(), start = new Date(); start.setHours(12,0,0,0); start.setDate(start.getDate() - start.getDay());
-  var count = 0;
-  for (var i = 0; i < 7; i++){ var d = new Date(start); d.setDate(start.getDate() + i); if (days[dayKey(d)]) count++; }
-  var goal = profile.days || 4;
+  var count = weekCount(), goal = weekGoal();
   el("wkK").textContent = t("home.week");
   el("wkV").textContent = t("home.weekV", {n:Math.min(count, goal), goal:goal});
+  el("wkNote").textContent = weekNote(count, goal, done);
+  el("skNote").textContent = streakNote(st, done);
   var bar = el("wkBar"); bar.innerHTML = "";
   for (var j = 0; j < goal; j++) bar.appendChild(h("i", j < count ? "on" : ""));
 
@@ -954,11 +964,45 @@ function renderHome(){
   renderUseCard();
 }
 
-function practicedDays(){
-  var m = {};
-  attempts().forEach(function(a){ if (a.kind === "daily") m[a.day] = 1; });
-  var s = loadStreak(); if (s.last === today()) m[today()] = 1;
+// ---------- ימי אימון: לא מתאפסים אף פעם. השבוע נמדד מול היעד שהשחקן בחר, מיום ראשון ----------
+function trainDays(){
+  var m = store.get("trained", null);
+  if (m) return m;
+  m = {};                                   // פעם אחת: כל מה שנצבר לפני השינוי, כולל הרצף הישן
+  attempts().forEach(function(a){ if (a.kind === "daily" && a.day) m[a.day] = 1; });
+  var s = store.get("streak", null);
+  if (s && s.last && s.count > 0) for (var i = 0; i < s.count; i++){ var d = dayDate(s.last); d.setDate(d.getDate() - i); m[dayKey(d)] = 1; }
+  if (!s || s.last !== today()) delete m[today()];     // אימון שעוד לא נגמר היום לא נספר
+  store.set("trained", m);
   return m;
+}
+// ---------- רצף יומי: פספוס אחד בכל שבוע (ראשון עד שבת) לא שובר אותו. היום עצמו לא נחשב פספוס עד שהוא נגמר ----------
+function streakNow(){
+  var m = trainDays(), n = 0, used = {}, thisWeek = false, pending = [];
+  for (var i = m[today()] ? 0 : 1; i < 3650; i++){
+    var d = daysAgo(i), wk = dayKey(daysAgo(i + d.getDay()));
+    if (m[dayKey(d)]){ n++; if (pending.length) thisWeek = thisWeek || pending.indexOf(dayKey(daysAgo(new Date().getDay()))) >= 0; pending = []; }
+    else if (used[wk]) break;
+    else { used[wk] = 1; pending.push(wk); }
+  }
+  return {n:n, used:thisWeek};              // used: הפספוס של השבוע כבר נוצל
+}
+function streakNote(st, done){
+  if (!st.n) return t("sk.none");
+  if (!st.used) return t("sk.free");
+  return t(done ? "sk.usedDone" : "sk.used");
+}
+function weekGoal(){ return profile.days || 4; }
+function weekCount(){
+  var m = trainDays(), n = 0, dow = new Date().getDay();
+  for (var i = 0; i <= dow; i++) if (m[dayKey(daysAgo(i))]) n++;
+  return n;
+}
+function weekNote(n, goal, done){
+  var need = goal - n, left = 6 - new Date().getDay() + (done ? 0 : 1);   // ימים שעוד אפשר להתאמן בהם השבוע
+  if (need <= 0) return t("wg.done");
+  if (need > left) return t("wg.late");
+  return need === 1 ? t("wg.one") : t("wg.more", {n:need});
 }
 
 function avgRt(list){
@@ -972,6 +1016,8 @@ function attemptsBetween(fromDaysAgo, toDaysAgo){
 }
 
 function coachLine(){
+  var nd = trainDays()[today()] ? nextDebt() : null;
+  if (nd && dayGap(nd.day, today()) < DEBT_DAYS) return t(nd.n === 1 ? "db.coach1" : "db.coach", {n:nd.n, when:debtWhen(nd.day)});
   var k = topicKey(), left = k ? topicCount(k, true) : 0;
   if (left && matchTopic()) return t("home.coachMatch", {topic:t("tp.you." + k)});
   var thisWeek = avgRt(attemptsBetween(6, 0)), lastWeek = avgRt(attemptsBetween(13, 7));
@@ -1070,13 +1116,42 @@ function levelTarget(){
   return Math.max(1, Math.min(3, v));
 }
 
+// ---------- סגירת חשבון: מצב שטעו בו חוזר אחרי שלושה ימים, ונסגר כשצודקים בו ----------
+// הכל מחושב מהתוצאות השמורות, אז זה עובד גם על טעויות ישנות. צודקים לפני הזמן? לא נסגר, כי הפתרון עוד טרי בראש
+var DEBT_DAYS = 3, DEBT_MAX = 3;
+function dayGap(a, b){ return Math.round((dayDate(b) - dayDate(a)) / 864e5); }
+function debts(){
+  var open = {}, closed = 0;
+  attempts().forEach(function(a){
+    if (a.pos !== profile.pos || a.kind === "panel") return;
+    if (!a.ok) open[a.id] = a.day;
+    else if (open[a.id] && dayGap(open[a.id], a.day) >= DEBT_DAYS){ delete open[a.id]; closed++; }
+  });
+  Object.keys(open).forEach(function(id){ if (!index.some(function(s){ return s.id === id; })) delete open[id]; });
+  return {open:open, closed:closed};
+}
+function debtWhen(day){   // מתי מצב שטעו בו ביום הזה חוזר
+  var d = dayDate(day); d.setDate(d.getDate() + DEBT_DAYS);
+  var n = Math.round((d - dayDate(today())) / 864e5);
+  return n <= 1 ? t("db.tomorrow") : t("db.on", {day:d.toLocaleDateString("he-IL", {weekday:"long"})});
+}
+function nextDebt(){      // הקרוב ביותר שחוזר
+  var o = debts().open, days = Object.keys(o).map(function(id){ return o[id]; }).sort(function(a, b){ return dayDate(a) - dayDate(b); });
+  if (!days.length) return null;
+  return {day:days[0], n:days.filter(function(d){ return d === days[0]; }).length};
+}
+
 function planDaily(){
   var last = lastById(), k = topicKey(), level = levelTarget(), n = 0;
-  var mine = index.filter(function(s){ return s.position === profile.pos; });
+  var all = index.filter(function(s){ return s.position === profile.pos; }), open = debts().open;
+  // קודם כל החשבונות שהגיע הזמן לסגור, מהישן לחדש
+  var due = all.filter(function(s){ return open[s.id] && dayGap(open[s.id], today()) >= DEBT_DAYS; })
+    .sort(function(a, b){ return dayDate(open[a.id]) - dayDate(open[b.id]); }).slice(0, DEBT_MAX);
+  var mine = all.filter(function(s){ return !open[s.id]; });
+  if (mine.length + due.length < DAILY_COUNT) mine = all.filter(function(s){ return due.indexOf(s) < 0; });
   function score(s){
     var a = last[s.id], v = Math.random();
-    if (a && !a.ok) v += 3;          // טעה בו — חוזרים אליו
-    else if (!a) v += 2;             // עוד לא ראה
+    if (!a) v += 2;                  // עוד לא ראה
     if (s.followUp && !(a && a.follow)) v += a ? 2 : 1;      // יש החלטה שנייה שעוד לא שיחק
     else if (a && a.ok && a.follow && !a.follow.ok) v += 2;  // טעה בהחלטה השנייה
     if (onTopic(s, k)) v += 1.5;
@@ -1087,10 +1162,12 @@ function planDaily(){
   var list = mine.map(function(s){ return {s:s, v:score(s), topic:onTopic(s, k)}; })
     .sort(function(a,b){ return b.v - a.v; })
     .filter(function(x){ return !x.topic || ++n <= DAILY_COUNT - 2; })
-    .slice(0, DAILY_COUNT);
-  var why = {};
-  list.forEach(function(x){ var a = last[x.s.id]; if (a && !a.ok) why[x.s.id] = "again"; else if (x.topic) why[x.s.id] = "topic"; });
-  return {ids:list.map(function(x){ return x.s.id; }), why:why, topic:k, n:list.filter(function(x){ return x.topic; }).length};
+    .slice(0, DAILY_COUNT - due.length);
+  var why = {}, ago = {};
+  list.forEach(function(x){ if (x.topic) why[x.s.id] = "topic"; });
+  due.forEach(function(s){ why[s.id] = "debt"; ago[s.id] = dayGap(open[s.id], today()); });
+  list = due.map(function(s){ return {s:s, topic:onTopic(s, k)}; }).concat(list);
+  return {ids:list.map(function(x){ return x.s.id; }), why:why, ago:ago, due:due.length, topic:k, n:list.filter(function(x){ return x.topic; }).length};
 }
 function pickDaily(){ return planDaily().ids; }
 var homePlan = null;   // האימון שמחכה בבית: נבחר פעם אחת, כדי שמה שכתוב עליו יהיה נכון
@@ -1098,7 +1175,8 @@ var homePlan = null;   // האימון שמחכה בבית: נבחר פעם אח
 function pickWarmup(){
   var att = attempts(), okIds = {};
   att.forEach(function(a){ if (a.ok) okIds[a.id] = 1; });
-  var mine = index.filter(function(s){ return s.position === profile.pos; });
+  var open = debts().open;
+  var mine = index.filter(function(s){ return s.position === profile.pos && !open[s.id]; });
   var easy = mine.filter(function(s){ return okIds[s.id] || s.difficulty === 1; });
   if (easy.length < 3) easy = mine;
   return shuffle(easy.slice()).slice(0, 3).map(function(s){ return s.id; });
@@ -1123,9 +1201,18 @@ function renderProgress(){
   tiles.appendChild(tile(a7 == null ? "–" : a7.toFixed(1), t("pg.avg7")));
   var acc = week.length ? Math.round(100 * week.filter(function(a){ return a.ok; }).length / week.length) : null;
   tiles.appendChild(tile(acc == null ? "–" : acc + "%", t("pg.acc7")));
-  tiles.appendChild(tile(String(loadStreak().count), t("pg.streak")));
+  tiles.appendChild(tile(String(streakNow().n), t("pg.streak")));
   tiles.appendChild(tile(String(att.length), t("pg.total")));
   body.appendChild(tiles);
+
+  // סגירת חשבון: כמה מחכים וכמה כבר נסגרו
+  var db = debts(), dn = Object.keys(db.open).length;
+  if (dn || db.closed){
+    var dc = h("div", "card section-gap"), dt = h("div", "tiles");
+    dc.appendChild(h("h3", "", t("db.k"))); dc.appendChild(h("p", "muted", t("db.pg"))).style.fontSize = "14px";
+    dt.appendChild(tile(String(db.closed), t("db.pgClosed"))); dt.appendChild(tile(String(dn), t("db.pgOpen")));
+    dc.appendChild(dt); body.appendChild(dc);
+  }
 
   // גרף: זמן החלטה ממוצע ליום, 14 ימים
   var chart = h("div", "card chart");
@@ -1143,10 +1230,11 @@ function renderProgress(){
   // לוח ימים: 4 שבועות
   var calCard = h("div", "card section-gap");
   calCard.appendChild(h("h3", "", t("pg.calT")));
+  calCard.appendChild(h("p", "muted", t("sk.total", {n:Object.keys(trainDays()).length}))).style.fontSize = "14px";
   var hd = h("div", "cal-h");
   ["א","ב","ג","ד","ה","ו","ש"].forEach(function(d){ hd.appendChild(h("span", "", d)); });
   calCard.appendChild(hd);
-  var cal = h("div", "cal"), days = practicedDays();
+  var cal = h("div", "cal"), days = trainDays();
   var start = daysAgo(0); start.setDate(start.getDate() - start.getDay() - 21);
   for (var j = 0; j < 28; j++){
     var d = new Date(start); d.setDate(start.getDate() + j);
@@ -1211,7 +1299,7 @@ function renderProfile(){
 el("prEdit").addEventListener("click", startOnboarding);
 el("setFog").addEventListener("change", function(){ settings.fog = el("setFog").checked; store.set("settings", settings); });
 el("setSound").addEventListener("change", function(){ settings.sound = el("setSound").checked; store.set("settings", settings); });
-el("prDemo").addEventListener("click", function(){ var s = loadStreak(); celebrate(s.count, s.count + 1, function(){ nav("dev"); }); });
+el("prDemo").addEventListener("click", function(){ if (!profile) return; var n = streakNow().n; celebrate(n, n + 1, function(){ nav("dev"); }); });
 el("prReset").addEventListener("click", function(){
   if (!confirm(t("pr.resetConfirm"))) return;
   store.clear(); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
@@ -1257,14 +1345,61 @@ bindSecs("secsCalib"); bindSecs("secsProfile");
 
 // ================= מצבים =================
 function records(){ return store.get("records", {}); }
-function weekStart(){ var d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - d.getDay()); return d; }
-function weekKey(){ return dayKey(weekStart()); }
-function weeklyId(){
-  var hard = index.filter(function(s){ return s.difficulty === 3; });
-  var n = Math.floor(weekStart().getTime() / (7 * 864e5));
-  return hard.length ? hard[n % hard.length].id : index[0].id;
+// משחק השבוע: שישה מצבים מכל העמדות, אותם מצבים לכולם, פעם אחת. מתחלף בכל יום שישי לפי התאריך בטלפון.
+// הרשימה קבועה כדי ששני חברים יקבלו תמיד אותו משחק. לא משנים שורה של שבוע שכבר התחיל. אחרי 18 שבועות חוזרים להתחלה.
+var MATCHES = [
+  "dm-14 fb-24 dm-09 cb-07 fb-13 cb-m4",
+  "fb-07 dm-m3 cb-14 fb-33 cb-09 dm-21",
+  "dm-34 fb-18 cb-21 dm-23 cb-04 fb-m4",
+  "dm-36 fb-04 cb-19 dm-35 cb-m3 fb-16",
+  "cb-32 dm-06 fb-05 cb-35 dm-m2 fb-35",
+  "fb-20 cb-16 dm-20 cb-05 dm-25 fb-m2",
+  "cb-26 fb-36 dm-33 fb-21 cb-m5 dm-05",
+  "fb-14 cb-27 fb-28 dm-04 cb-10 dm-m4",
+  "cb-20 dm-22 fb-31 cb-24 fb-m5 dm-31",
+  "cb-25 fb-27 dm-16 fb-17 dm-18 cb-m2",
+  "fb-34 dm-13 cb-06 dm-m6 fb-19 cb-29",
+  "cb-13 dm-12 fb-m3 dm-10 fb-10 cb-18",
+  "fb-22 cb-33 fb-23 dm-08 cb-m6 dm-17",
+  "cb-03 fb-29 cb-12 dm-m5 fb-03 dm-07",
+  "fb-26 dm-28 cb-34 dm-26 fb-m6 cb-30",
+  "dm-03 cb-31 fb-30 cb-15 fb-25 dm-19",
+  "dm-11 fb-06 cb-23 dm-27 cb-36 fb-08",
+  "dm-32 fb-09 cb-17 dm-15 cb-11 fb-12"
+];
+var MATCH_FIRST = 2973;                      // השבוע של 25.12.2026 = משחק מספר 1
+var MATCH_MIN = [9, 23, 41, 58, 74, 90];     // הדקה שכתובה על כל מצב
+function matchWeek(){ var d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 - 1) / 7); }   // 1.1.1970 היה יום חמישי
+function matchNo(n){ return Math.max(1, n - MATCH_FIRST + 1); }
+function matchIds(n){ var l = MATCHES.length; return MATCHES[(((n - MATCH_FIRST) % l) + l) % l].split(" "); }
+function matches(){ return store.get("matches", []); }
+function matchOf(n){ return matches().filter(function(m){ return m.n === n; })[0] || null; }
+function saveMatch(m){ store.set("matches", matches().filter(function(x){ return x.n !== m.n; }).concat([m]).slice(-20)); }
+function matchClose(m){                      // כל המצבים שוחקו: מחשבים ציון פעם אחת
+  if (m.score != null || m.res.length < matchIds(m.n).length) return m;
+  m.score = Math.round(m.res.reduce(function(s, x){ return s + testPoints(x); }, 0) * 10 / m.res.length);
+  m.ok = m.res.filter(function(x){ return x.ok; }).length;
+  saveMatch(m); logUse("w");
+  return m;
 }
-function revealDay(){ return new Date().getDay() === 6; }   // שבת
+function openMatch(){
+  var n = matchWeek(), m = matchOf(n);
+  test = {week:n};
+  if (m && matchClose(m).score != null) showMatch(m); else nav("testIntro");
+}
+function startMatch(){
+  var n = test.week, m = matchOf(n) || {n:n, res:[]}, ids = matchIds(n);
+  if (matchClose(m).score != null){ showMatch(m); return; }
+  session = {kind:"weekly", total:ids.length, results:m.res.slice(), match:m};
+  queue = ids.slice(m.res.length); sessionTotal = ids.length;
+  next();
+}
+function showMatch(m){
+  var prev = matches().filter(function(x){ return x.n < m.n && x.score != null; }).sort(function(a, b){ return b.n - a.n; })[0];
+  test = {week:m.n};
+  session = {kind:"weekly", total:m.res.length, results:m.res, match:m, test:{res:{score:m.score, ok:m.ok, avg:avgRt(m.res)}, prev:prev || null}};
+  nav("testEnd");
+}
 
 function renderModes(){
   var rec = records();
@@ -1278,21 +1413,14 @@ function renderModes(){
   var lastTest = store.get("tests", []).slice(-1)[0];
   el("mTestT").textContent = t("ts.title");
   el("mTestS").textContent = lastTest ? t("ts.last", {n:lastTest.score}) : t("ts.sub");
+  var w = matchOf(matchWeek()), left = w ? matchIds(w.n).length - w.res.length : 0, over = !!w && !left;
+  if (over) matchClose(w);
   el("mWeekT").textContent = t("wk.title");
-  var w = store.get("weekly", null), done = w && w.week === weekKey();
-  el("mWeek").disabled = !!(done && !revealDay());
-  el("mWeekS").textContent = !done ? t("wk.sub")
-    : revealDay() ? t("wk.reveal")
-    : w.ok == null ? t("wk.doneNull") : w.ok ? t("wk.doneOk") : t("wk.doneBad");
+  el("mWeek").classList.toggle("fresh", !over);
+  el("mWeekS").textContent = !w ? t("wk.sub") : over ? t("wk.done", {n:w.score}) : left === 1 ? t("wk.left1") : t("wk.left", {n:left});
 }
 
 var lastMode = null;
-function startWeekly(){
-  var w = store.get("weekly", null);
-  if (w && w.week === weekKey()){ if (revealDay()) startSession("weeklyReview", [w.id]); return; }
-  startSession("weekly", [weeklyId()]);
-}
-
 // ---------- וריאציות: אותו מצב, כל פעם קצת אחר ----------
 // צד הפוך (ימין <-> שמאל, כולל הטקסטים), הזזה קלה של כל המגרש, ותזוזה קטנה של שחקנים שלא קשורים להחלטה.
 var LR = {"ימני":"שמאלי","שמאלי":"ימני","ימינה":"שמאלה","שמאלה":"ימינה","ימין":"שמאל","שמאל":"ימין"};
@@ -1895,7 +2023,7 @@ function showModeEnd(o){
 }
 el("meAgain").addEventListener("click", function(){ if (lastMode) startQ(lastMode); });
 el("meHome").addEventListener("click", function(){ nav("home"); });
-el("mWeek").addEventListener("click", startWeekly);
+el("mWeek").addEventListener("click", openMatch);
 el("m3d").addEventListener("click", function(){ location.href = "../pitch3d/?app=1"; });
 
 // ================= בדיקה לאייל + שליחה =================
@@ -2018,10 +2146,10 @@ function logUse(k){
 function dayDate(k){ var a = k.split("-"); return new Date(+a[0], a[1] - 1, +a[2], 12); }
 function useStats(){
   var u = loadUse(), first = dayDate(u.first), since = Math.max(1, Math.round((dayDate(today()) - first) / 864e5) + 1);
-  var o = {first:first, since:since, span:Math.min(7, since), week:[], played:0, all:0, last:null, s:0, d:0, t:0, q:0, r:0};
+  var o = {first:first, since:since, span:Math.min(7, since), week:[], played:0, all:0, last:null, s:0, d:0, t:0, q:0, r:0, w:0};
   Object.keys(u.days).forEach(function(k){
     var x = u.days[k]; o.all++; if (!o.last || dayDate(k) > o.last) o.last = dayDate(k);
-    ["s","d","t","q","r"].forEach(function(n){ o[n] += x[n] || 0; });
+    ["s","d","t","q","r","w"].forEach(function(n){ o[n] += x[n] || 0; });
   });
   for (var i = 0; i < o.span; i++){
     var c = new Date(first); c.setDate(c.getDate() + i);
@@ -2035,7 +2163,7 @@ function useMessage(){
     o.week.map(function(x){ return x ? "\u2713" : "\u2717"; }).join(" ")];
   if (o.since > 7) lines.push(t("us.msgAll", {n:o.all, total:o.since}));
   if (o.last) lines.push(t("us.msgLast", {d:dm(o.last)}));
-  lines.push("", t("us.msgS", {n:o.s}), t("us.msgD", {n:o.d}), t("us.msgR", {n:o.r}), t("us.msgT", {n:o.t}), t("us.msgQ", {n:o.q}));
+  lines.push("", t("us.msgS", {n:o.s}), t("us.msgD", {n:o.d}), t("us.msgR", {n:o.r}), t("us.msgT", {n:o.t}), t("us.msgW", {n:o.w}), t("us.msgQ", {n:o.q}));
   return lines;
 }
 function renderUseCard(){       // אחרי שבוע, ורק עד ששלחו
@@ -2066,7 +2194,7 @@ function testPoints(r){   // נכון = 7 נקודות, מהירות מוסיפ�
   if (!r.ok || r.rt == null) return 0;
   return 7 + 3 * Math.max(0, Math.min(1, (TEST_MS - r.rt) / (TEST_MS - TEST_FULL_MS)));
 }
-function testLink(){ return location.origin + location.pathname + "?test=" + test.pos + "-" + test.form; }
+function testLink(){ if (test.week) return location.origin + location.pathname + "?match=1"; return location.origin + location.pathname + "?test=" + test.pos + "-" + test.form; }
 function nextForm(pos){
   var mine = store.get("tests", []).filter(function(x){ return x.pos === pos; });
   return mine.length && mine[mine.length - 1].form === "A" ? "B" : "A";
@@ -2078,9 +2206,12 @@ function openTest(pos, form){
 }
 function renderTestIntro(){
   el("tiClose").setAttribute("aria-label", t("ui.close"));
-  el("tiTitle").textContent = t("ts.title");
+  var wk = test.week, w = wk && matchOf(wk);
+  el("tiTitle").textContent = t(wk ? "wk.title" : "ts.title");
   var ul = el("tiRules"); ul.innerHTML = "";
-  ["ts.r1","ts.r2","ts.r3"].forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k))); ul.appendChild(li); });
+  (wk ? ["wk.r1","wk.r2","wk.r3"] : ["ts.r1","ts.r2","ts.r3"]).forEach(function(k, i){ var li = h("li"); li.appendChild(h("b", "", i + 1)); li.appendChild(h("span", "", t(k))); ul.appendChild(li); });
+  el("tiPosL").hidden = el("tiPos").hidden = !!wk;
+  if (wk){ el("tiBtn").textContent = t(w ? "wk.go" : "ts.start"); el("tiLast").textContent = w ? t("wk.half") : ""; return; }
   el("tiPosL").textContent = t("ts.pos");
   var box = el("tiPos"); box.innerHTML = "";
   ["CB","DM","FB"].forEach(function(p){
@@ -2102,7 +2233,7 @@ function finishTest(){
   session.test = {res:res, prev:prev || null};
   nav("testEnd");
 }
-function testMessage(){ return t("ts.msg", {n:session.test.res.score}) + "\n" + testLink(); }
+function testMessage(){ return t(test.week ? "wk.msg" : "ts.msg", {n:session.test.res.score}) + "\n" + testLink(); }
 
 var testImage = null;
 function drawTestCard(){
@@ -2118,11 +2249,11 @@ function drawTestCard(){
   g.beginPath(); g.arc(540, 465, 250, 0, Math.PI * 2); g.stroke();
   g.strokeStyle = "rgba(242,239,230,.6)"; g.lineWidth = 5; g.setLineDash([20, 14]); g.strokeRect(40, 40, 1000, 1000); g.setLineDash([]);
   txt("PRESSURE", 135, 58, "#FFD23F");
-  txt(t("ts.card", {pos:t("pos." + res.pos)}), 205, 44, "#F2EFE6", "600");
+  txt(test.week ? t("wk.no", {n:matchNo(test.week)}) : t("ts.card", {pos:t("pos." + res.pos)}), 205, 44, "#F2EFE6", "600");
   txt(String(res.score), 555, 330, "#FFD23F");
   txt(t("ts.of"), 640, 50, "#F2EFE6", "600");
   r.forEach(function(x, i){                                       // ריבוע לכל מצב, מימין לשמאל
-    var X0 = 540 + (4.5 - i) * 88 - 36;
+    var X0 = 540 + ((r.length - 1) / 2 - i) * 88 - 36;
     g.lineWidth = 5; g.strokeStyle = x.ok ? "#FFD23F" : "rgba(242,239,230,.55)";
     if (x.ok){ g.fillStyle = "#FFD23F"; g.fillRect(X0, 710, 72, 72); } else g.strokeRect(X0 + 2.5, 712.5, 67, 67);
   });
@@ -2152,9 +2283,9 @@ function renderTestEnd(){
   el("teImg").textContent = t("ts.img");
   el("teCopy").textContent = t("sd.copy");
   el("teCoachK").textContent = t("coach.k");
-  el("teCoach").textContent = t(res.ok >= 8 ? (res.avg < 2.5 ? "ts.c.fast" : "ts.c.good") : res.ok >= 5 ? "ts.c.base" : "ts.c.work");
-  el("tePrev").textContent = prev ? t("ts.prev", {n:prev.score}) : "";
-  el("teListH").textContent = t("ts.listH");
+  el("teCoach").textContent = t(res.ok >= r.length * 0.8 ? (res.avg < 2.5 ? "ts.c.fast" : "ts.c.good") : res.ok >= r.length / 2 ? "ts.c.base" : "ts.c.work");
+  el("tePrev").textContent = prev ? t(test.week ? "wk.prev" : "ts.prev", {n:prev.score}) : "";
+  el("teListH").textContent = t(test.week ? "wk.listH" : "ts.listH");
   var ul = el("teList"); ul.innerHTML = "";
   r.forEach(function(x){
     var li = h("li"), row = h("div", "r res-list"), mk = h("span", "mk " + (x.ok ? "ok" : "no"), x.ok ? "✓" : "✗");
@@ -2166,12 +2297,13 @@ function renderTestEnd(){
     ul.appendChild(li);
   });
   el("teHome").textContent = profile ? t("ma.home") : t("ts.join");
+  el("teAgain").hidden = !!test.week;
   el("teAgain").textContent = t("ts.again");
-  el("teNote").textContent = t("ts.note");
+  el("teNote").textContent = t(test.week ? "wk.note" : "ts.note");
 }
 el("mTest").addEventListener("click", function(){ openTest(profile.pos); });
 el("tiClose").addEventListener("click", leaveTest);
-el("tiBtn").addEventListener("click", function(){ startSession("test", TESTS[test.pos][test.form]); });
+el("tiBtn").addEventListener("click", function(){ if (test.week) startMatch(); else startSession("test", TESTS[test.pos][test.form]); });
 el("teHome").addEventListener("click", function(){ if (profile) nav("home"); else startOnboarding(); });
 el("teAgain").addEventListener("click", function(){ openTest(test.pos); });
 el("teImg").addEventListener("click", function(){ if (testImage) navigator.share({files:[testImage]}).catch(function(){}); });
@@ -2225,7 +2357,7 @@ function next(){
   if (!queue.length){ endSession(); return; }
   var id = queue.shift();
   var vary = session && (session.kind === "daily" || session.kind === "warmup"), mine = session;
-  getJSON("scenarios/" + id + ".json").then(function(d){ if (session === mine) setup(makeVariant(d, vary)); }).catch(function(e){ if (session !== mine) return; if (mine.kind === "test"){ el("tiLast").textContent = ""; nav("testIntro"); el("tiLast").textContent = t("ts.net"); return; } alert(e.message); nav(profile ? "home" : "onboard"); });
+  getJSON("scenarios/" + id + ".json").then(function(d){ if (session === mine) setup(makeVariant(d, vary)); }).catch(function(e){ if (session !== mine) return; if (mine.kind === "test" || mine.kind === "weekly"){ el("tiLast").textContent = ""; nav("testIntro"); el("tiLast").textContent = t("ts.net"); return; } alert(e.message); nav(profile ? "home" : "onboard"); });
 }
 
 function endSession(){
@@ -2239,7 +2371,7 @@ function endSession(){
   } else if (kind === "test"){ logUse("t"); finishTest(); }
   else if (kind === "calib") nav("calibResult");
   else if (kind === "warmup") nav("warmupDone");
-  else if (kind === "weekly" || kind === "weeklyReview") nav("home");
+  else if (kind === "weekly") showMatch(matchClose(session.match));
   else if (kind === "panel") openSend("panel");
   else nav("dev");
 }
@@ -2248,7 +2380,7 @@ function quitSession(){
   queue = []; stopLoop(); el("sheetWrap").hidden = true;
   var kind = session ? session.kind : "single";
   session = null;
-  if (kind === "test"){ nav("testIntro"); return; }
+  if (kind === "test" || kind === "weekly"){ nav("testIntro"); return; }
   if (kind === "calib"){ nav("home"); return; }
   if (kind === "single" || kind === "panel"){ nav("dev"); return; }
   nav("home");
@@ -2257,7 +2389,10 @@ function quitSession(){
 function recordResult(){
   var r = {id:sc.id, pos:sc.position, tags:sc.tags || [], ok:S.choice === sc.correctOptionId, rt:S.rt, scans:S.fog ? S.scans : null,
            choice:S.choice, day:today(), ts:Date.now(), kind:session ? session.kind : "single"};
-  if (session) session.results.push(session.kind === "test" ? testResult(r) : r);
+  if (session && session.kind === "weekly"){
+    session.results.push(testResult(r));
+    session.match.res = session.results.slice(); saveMatch(session.match);
+  } else if (session) session.results.push(session.kind === "test" ? testResult(r) : r);
   if (r.kind === "panel"){
     var pn = panelData(); pn.answers[sc.id] = {c:S.choice, ok:r.ok, rt:S.rt, dis:false}; store.set("panel", pn);
   }
@@ -2302,6 +2437,11 @@ function renderSummary(){
   cmp.appendChild(tile(ok + "/" + r.length, t("su.ok")));
   var fd = store.get("field", null);
   if (fd && !fd.done) fieldCard(el("suField"), fd, t(fd.day === today() ? "fd.when" : "fd.same")); else el("suField").hidden = true;
+  var why = session && session.plan ? session.plan.why : {}, bad = r.filter(function(x){ return !x.ok; }).length;
+  var shut = r.filter(function(x){ return x.ok && why[x.id] === "debt"; }).length;
+  el("suDebt").hidden = !bad && !shut;
+  el("suDebtT").textContent = shut ? t(shut === 1 ? "db.sumShut1" : "db.sumShut", {n:shut}) : t("db.k");
+  el("suDebtX").textContent = bad ? t(bad === 1 ? "db.sumBad1" : "db.sumBad", {n:bad, when:debtWhen(today())}) : t("db.sumClean");
   el("suListH").textContent = t("su.listH");
   var tk = session && session.plan && session.plan.topic, tr = tk ? r.filter(function(x){ return index.some(function(s){ return s.id === x.id && onTopic(s, tk); }); }) : [];
   el("suTopic").hidden = tr.length < 2;
@@ -2345,12 +2485,13 @@ function isWide(){ var w = document.documentElement.clientWidth; return w >= 560
 function resize(){
   var live = S.phase !== "preview";
   el("s-play").classList.toggle("live", live);
-  var reserved = !live ? 330 : (sc.type === "marking" ? 162 : 220) - 66;
-  // לפני המהלך מודדים את המקום שנשאר, כדי שהכפתור "מוכן" תמיד ייראה בלי גלילה
   document.body.classList.toggle("wide", isWide());
-  if (!live)
-    reserved = Math.ceil(el("stage").getBoundingClientRect().top + window.scrollY + el("introFoot").offsetHeight) + 26;
-  layout(el("stage"), reserved + (S.fog ? 62 : 0));
+  layout(el("stage"), around(el("stage")));
+}
+// כמה גובה תופס כל מה שמסביב למגרש. מודדים ולא מנחשים, כדי שהתשובות תמיד ייראו בלי גלילה
+function around(st){
+  var a = document.querySelector(".app").getBoundingClientRect(), r = st.getBoundingClientRect();
+  return Math.ceil(r.top + window.scrollY + a.bottom - r.bottom);
 }
 function layout(st, reserved){
   VT = VT0; VB = VB0;
@@ -2576,7 +2717,7 @@ function loop(now){
   }
   if (S.phase === "outcome" && now - S.oStart >= S.out.durationMs + 700){
     S.phase = "after";
-    if (session && session.kind === "test") next();
+    if (session && (session.kind === "test" || session.kind === "weekly")) next();
     else if (!S.solution) openSheet(); else el("sheetWrap").hidden = false;
   }
   el("hint").hidden = !(S.fog && S.scans === 0 && (S.phase === "run" || S.phase === "decide"));
@@ -2590,16 +2731,15 @@ function setup(data){
   VT0 = VT = sc.view ? sc.view.top : 0.4; VB0 = VB = sc.view ? sc.view.bottom : 1.03;
   S = {phase:"idle", fog:!!settings.fog, scans:0, scanStart:-1e9, choice:null, solution:false};
   var kind = session ? session.kind : "";
-  if (kind !== "weekly") sc.decisionWindowMs = Math.round(mySecs() * 1000 * (sc.decisionWindowMs / 5000));
-  if (kind === "weekly") sc.decisionWindowMs = 4000;
-  if (kind === "test"){ sc.decisionWindowMs = TEST_MS; S.fog = false; }   // אותם תנאים לכולם
+  sc.decisionWindowMs = Math.round(mySecs() * 1000 * (sc.decisionWindowMs / 5000));
+  if (kind === "test" || kind === "weekly"){ sc.decisionWindowMs = TEST_MS; S.fog = false; }   // אותם תנאים לכולם
   el("pTitle").className = "display"; el("pTitle").textContent = tS(sc.id + ".title");
   el("pIntro").textContent = tS(sc.id + ".intro");
   el("introBox").hidden = false; el("introFoot").hidden = false;
   ["timer","scanBtn","options","prompt","caption","count"].forEach(function(id){ el(id).hidden = true; });
   var plan = session && session.plan, w = plan && plan.why[sc.id];
   el("pWhy").hidden = !w;
-  if (w) el("pWhy").textContent = w === "again" ? t("why.again") : t("why.topic", {topic:t("tp.about." + plan.topic)});
+  if (w) el("pWhy").textContent = w === "debt" ? t("why.debt", {n:plan.ago[sc.id]}) : t("why.topic", {topic:t("tp.about." + plan.topic)});
   buildIntro();
   buildOptions();
   nav("play");
@@ -2663,6 +2803,7 @@ function startFollow(now, assumed){
   // השאלה עולה לכותרת ולא על המגרש, כדי שלא תסתיר שחקנים
   var ti = el("pTitle"); ti.className = "display ask" + (assumed ? " long" : "");
   ti.textContent = assumed ? t("fu.assume", {tw:tS(f.captionKey)}) : tS(f.captionKey);
+  resize();   // לתשובות החדשות יכול להיות גובה אחר
   if (!raf) raf = requestAnimationFrame(loop);
 }
 function wantsFollow(id){
@@ -2679,13 +2820,13 @@ function buildIntro(){
   var dots = h("span", "dots"); dots.setAttribute("aria-label", t("ui.diffAria", {n:sc.difficulty}));
   for (var i = 1; i <= 3; i++) dots.appendChild(h("i", i <= sc.difficulty ? "on" : ""));
   d.appendChild(dots);
-  if (session && session.kind === "weekly") chip(t("wk.chip"), "mark");
+  if (session && session.kind === "weekly") chip(t("wk.min", {m:MATCH_MIN[session.results.length], n:session.results.length + 1, total:sessionTotal}), "mark");
   else if (sessionTotal > 1) chip(t("ui.progress", {n:sessionTotal - queue.length, total:sessionTotal}), "progress");
   el("freezeTag").textContent = t("ui.startPosition");
   var secs = (sc.decisionWindowMs / 1000).toString().replace(".0", "");
   var items = [["1", t("ui.rule1")], ["2", sc.type === "marking" ? t("ui.rule2mark") : t("ui.rule2", {s:secs})], ["3", S.fog ? t("ui.rule3fog") : t("ui.rule3")]];
   var ul = el("rules"); ul.innerHTML = "";
-  if (session && session.kind === "test") items = [];
+  if (session && (session.kind === "test" || session.kind === "weekly")) items = [];
   items.forEach(function(it){ var li = h("li"); li.appendChild(h("b", "", it[0])); li.appendChild(h("span", "", it[1])); ul.appendChild(li); });
 }
 
@@ -2697,8 +2838,10 @@ function startRun(){
   if (ans === "options") evenOptions();
   el("scanBtn").hidden = !S.fog;
   S.phase = "countdown";
-  if (session && session.kind === "weekly") store.set("weekly", {week:weekKey(), id:sc.id, ok:null});   // ניסיון אחד: נספר ברגע שמתחילים
-  resize();
+  if (session && session.kind === "weekly"){   // פעם אחת: המצב נספר ברגע שמתחילים, ויציאה באמצע שלו היא פספוס
+    session.match.res = session.results.concat([testResult({id:sc.id, ok:false, rt:null})]); saveMatch(session.match);
+  }
+  resize(); window.scrollTo(0, 0);
   el("timerBar").style.width = "100%";
   el("count").hidden = false; el("count").textContent = "3";
   S.phase = "countdown"; S.cStart = performance.now();
@@ -2719,7 +2862,6 @@ function choose(id, now){
   S.choice = id; S.rt = id === null ? null : now - S.dStart;
   if (S.follow) recordFollow(); else recordResult();
   if (wantsFollow(id)){ startFollow(now, false); return; }
-  if (session && session.kind === "weekly") store.set("weekly", {week:weekKey(), id:sc.id, ok:id === sc.correctOptionId, rt:S.rt});
   playOutcome(id === null ? sc.timeoutOutcome : optionById(id).outcome, now);
   el("hint").hidden = true; el("scanBtn").disabled = true;
   showPick(id, "pick");
@@ -2754,13 +2896,13 @@ function openSheet(){
   el("rStep").hidden = false;   // תמיד כתוב באיזה תפקיד אתה, גם אחרי הבחירה
   el("rStep").textContent = t("pos." + sc.position) + (S.follow ? " · " + t("fu.kicker") + (S.assumed ? "" : " · " + t("fu.firstOk")) : "");
   var prin = S.follow ? sc.principle : principles[sc.id];
-  el("rPrin").hidden = !prin || (session && session.kind === "weekly");
+  el("rPrin").hidden = !prin;
+  showDebt();
   el("rPrinK").textContent = t("prin.k"); el("rPrinV").textContent = prin ? t("prin." + prin) : "";
   var toFollow = session && session.kind === "panel" && sc.followUp && !S.follow;
   el("nextBtn").textContent = toFollow ? t("fu.go") : queue.length ? t("ui.next") : t("ui.finish");
   el("solBtn").hidden = ok;
   var kind = session ? session.kind : "";
-  if (kind === "weekly"){ el("rWhy").textContent = t("wk.hidden"); el("solBtn").hidden = true; }
   var dis = el("disBtn");
   dis.hidden = kind !== "panel";
   dis.setAttribute("aria-pressed", "false");
@@ -2768,6 +2910,15 @@ function openSheet(){
   el("sheetWrap").hidden = false;
   el("nextBtn").focus();
 }
+
+function showDebt(){   // רק במצב שחזר לסגירת חשבון
+  var r = session && session.results[session.results.length - 1], on = !!(r && session.plan && session.plan.why[r.id] === "debt");
+  el("rDebt").hidden = !on;
+  if (!on) return;
+  el("rDebtT").textContent = t(r.ok ? "db.closed" : "db.still");
+  el("rDebtX").textContent = r.ok ? closedText(debts().closed) : t("db.stillX", {when:debtWhen(today())});
+}
+function closedText(n){ return n === 1 ? t("db.closedN1") : t("db.closedN", {n:n}); }
 
 function showSolution(){
   el("sheetWrap").hidden = true; el("solBtn").hidden = true;
@@ -2778,20 +2929,14 @@ function showSolution(){
   playOutcome(right.outcome, performance.now());
 }
 
-// ================= רצף ימים =================
+// ================= סיום אימון יומי =================
 var DAILY_COUNT = 6;
-function loadStreak(){
-  var s = store.get("streak", null);
-  if (!s || typeof s.count !== "number") s = {count:0, last:null};
-  if (s.last && s.last !== today() && s.last !== yesterday()) s = {count:0, last:null};   // דילג על יום
-  return s;
-}
-// מחזיר את המספר הקודם אם הרצף גדל היום, אחרת null
+// מחזיר את הרצף שלפני היום, או null אם היום כבר נספר
 function completeDaily(){
-  var s = loadStreak();
-  if (s.last === today()) return null;
-  var from = s.count;
-  s.count += 1; s.last = today(); store.set("streak", s);
+  var m = trainDays();
+  if (m[today()]) return null;
+  var from = streakNow().n;
+  m[today()] = 1; store.set("trained", m);
   return from;
 }
 
@@ -2800,8 +2945,9 @@ function celebrate(from, to, after){
   fxAfter = after || null;
   el("fxOld").textContent = from;
   el("fxNew").textContent = to;
-  el("fxText").textContent = to === 1 ? t("ui.streakFirst") : t("ui.streakText", {n:to});
-  el("fxSub").textContent = t("ui.streakSub");
+  var goal = weekGoal(), wn = weekCount();
+  el("fxText").textContent = to === 1 ? t("sk.first") : t("sk.days", {n:to});
+  el("fxSub").textContent = wn >= goal ? t("wg.fxGoal") : t("wg.fx", {n:wn, goal:goal});
   var box = el("sparks"); box.innerHTML = "";
   for (var i = 0; i < 14; i++){
     var sp = h("span", "spark"), ang = (i / 14) * Math.PI * 2, dist = 120 + Math.random() * 90;
