@@ -484,10 +484,11 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
       <button class="primary" id="dailyBtn"></button>
     </div>
     <div class="card section-gap">
+      <div class="row"><b id="skN" style="font-size:19px"></b><span class="spacer"></span><span class="muted" id="skBest"></span></div>
+      <div id="skNote" style="font-size:16px;font-weight:600;color:var(--marker);margin:4px 0 14px"></div>
       <div class="row"><b id="wkK"></b><span class="spacer"></span><span class="muted" id="wkV"></span></div>
       <div class="week" id="wkBar"></div>
       <div class="muted" id="wkNote" style="font-size:14px;margin-top:8px"></div>
-      <div id="skNote" style="font-size:15px;font-weight:600;margin-top:10px"></div>
     </div>
     <h3 class="section-gap" id="modesH"></h3>
     <div class="modes">
@@ -994,9 +995,9 @@ function renderHome(){
   var greet = hr < 12 ? "home.morning" : hr < 17 ? "home.noon" : "home.evening";
   el("hHello").textContent = t(greet, {name:profile.name});
   el("hDate").textContent = new Date().toLocaleDateString("he-IL", {weekday:"long", day:"numeric", month:"long"});
-  var tr = trainDays(), st = streakNow(), done = !!tr[today()];
-  el("badgeNum").textContent = st.n;
-  el("badge").setAttribute("aria-label", t("ui.streakAria", {n:st.n}));
+  var tr = trainDays(), st = streakNow(), best = streakBest(), done = !!tr[today()];
+  el("badgeNum").textContent = st;
+  el("badge").setAttribute("aria-label", t("ui.streakAria", {n:st}));
   el("dailyK").textContent = t("home.for", {name:profile.name});
   el("dailyBig").textContent = t("ui.dailyTitle");
   homePlan = planDaily();
@@ -1011,7 +1012,9 @@ function renderHome(){
   el("wkK").textContent = t("home.week");
   el("wkV").textContent = t("home.weekV", {n:Math.min(count, goal), goal:goal});
   el("wkNote").textContent = weekNote(count, goal, done);
-  el("skNote").textContent = streakNote(st, done);
+  el("skN").textContent = st === 1 ? t("sk.day1") : st ? t("sk.days", {n:st}) : t("sk.title");
+  el("skBest").textContent = best ? t("sk.best", {n:best}) : "";
+  el("skNote").textContent = streakNote(st, best);
   var bar = el("wkBar"); bar.innerHTML = "";
   for (var j = 0; j < goal; j++) bar.appendChild(h("i", j < count ? "on" : ""));
 
@@ -1036,22 +1039,23 @@ function trainDays(){
   store.set("trained", m);
   return m;
 }
-// ---------- רצף יומי: פספוס אחד בכל שבוע (ראשון עד שבת) לא שובר אותו. היום עצמו לא נחשב פספוס עד שהוא נגמר ----------
+// ---------- רצף יומי: יום בלי אימון מחזיר אותו לאפס. היום עצמו לא נחשב פספוס עד שהוא נגמר ----------
 function streakNow(){
-  var m = trainDays(), n = 0, used = {}, thisWeek = false, pending = [];
-  for (var i = m[today()] ? 0 : 1; i < 3650; i++){
-    var d = daysAgo(i), wk = dayKey(daysAgo(i + d.getDay()));
-    if (m[dayKey(d)]){ n++; if (pending.length) thisWeek = thisWeek || pending.indexOf(dayKey(daysAgo(new Date().getDay()))) >= 0; pending = []; }
-    else if (used[wk]) break;
-    else { used[wk] = 1; pending.push(wk); }
-  }
-  return {n:n, used:thisWeek};              // used: הפספוס של השבוע כבר נוצל
+  var m = trainDays(), n = 0;
+  for (var i = m[today()] ? 0 : 1; m[dayKey(daysAgo(i))]; i++) n++;
+  return n;
 }
-function streakNote(st, done){
-  if (!st.n) return t("sk.none");
-  if (!st.used) return t("sk.free");
-  return t(done ? "sk.usedDone" : "sk.used");
+function streakBest(){                      // הרצף הארוך ביותר עד היום
+  var best = 0, run = 0, last = null;
+  Object.keys(trainDays()).map(dayDate).sort(function(a, b){ return a - b; }).forEach(function(d){
+    run = last && Math.round((d - last) / 864e5) === 1 ? run + 1 : 1; last = d; best = Math.max(best, run);
+  });
+  return best;
 }
+// משפט אחר לכל יום ברצף. אחרי 30 ימים חוזרים רק משפטים שלא כתוב בהם כמה ימים עברו
+var SK_LINES = 30, SK_ANY = [4,6,8,9,11,12,13,15,16,17,18,19,22,23,24,26,27];
+function streakLine(n){ return t("sk.l" + (n <= SK_LINES ? n : SK_ANY[(n - SK_LINES - 1) % SK_ANY.length])); }
+function streakNote(n, best){ return n ? streakLine(n) : best ? t("sk.zero", {n:best}) : t("sk.none"); }
 function weekGoal(){ return profile.days || 4; }
 function weekCount(){
   var m = trainDays(), n = 0, dow = new Date().getDay();
@@ -1297,7 +1301,7 @@ function renderProgress(){
   tiles.appendChild(tile(a7 == null ? "–" : a7.toFixed(1), t("pg.avg7")));
   var acc = week.length ? Math.round(100 * week.filter(function(a){ return a.ok; }).length / week.length) : null;
   tiles.appendChild(tile(acc == null ? "–" : acc + "%", t("pg.acc7")));
-  tiles.appendChild(tile(String(streakNow().n), t("pg.streak")));
+  tiles.appendChild(tile(String(streakNow()), t("pg.streak")));
   tiles.appendChild(tile(String(att.length), t("pg.total")));
   body.appendChild(tiles);
 
@@ -1326,7 +1330,7 @@ function renderProgress(){
   // לוח ימים: 4 שבועות
   var calCard = h("div", "card section-gap");
   calCard.appendChild(h("h3", "", t("pg.calT")));
-  calCard.appendChild(h("p", "muted", t("sk.total", {n:Object.keys(trainDays()).length}))).style.fontSize = "14px";
+  calCard.appendChild(h("p", "muted", t("sk.total", {n:Object.keys(trainDays()).length, best:streakBest()}))).style.fontSize = "14px";
   var hd = h("div", "cal-h");
   ["א","ב","ג","ד","ה","ו","ש"].forEach(function(d){ hd.appendChild(h("span", "", d)); });
   calCard.appendChild(hd);
@@ -1395,7 +1399,7 @@ function renderProfile(){
 el("prEdit").addEventListener("click", startOnboarding);
 el("setFog").addEventListener("change", function(){ settings.fog = el("setFog").checked; store.set("settings", settings); });
 el("setSound").addEventListener("change", function(){ settings.sound = el("setSound").checked; store.set("settings", settings); });
-el("prDemo").addEventListener("click", function(){ if (!profile) return; var n = streakNow().n; celebrate(n, n + 1, function(){ nav("dev"); }); });
+el("prDemo").addEventListener("click", function(){ if (!profile) return; var n = streakNow(); celebrate(n, n + 1, function(){ nav("dev"); }); });
 el("prReset").addEventListener("click", function(){
   if (!confirm(t("pr.resetConfirm"))) return;
   var kept = store.get("review", null), seeded = store.get("reviewWg", 0);
@@ -3268,7 +3272,7 @@ var DAILY_COUNT = 6;
 function completeDaily(){
   var m = trainDays();
   if (m[today()]) return null;
-  var from = streakNow().n;
+  var from = streakNow();
   m[today()] = 1; store.set("trained", m);
   return from;
 }
@@ -3278,9 +3282,8 @@ function celebrate(from, to, after){
   fxAfter = after || null;
   el("fxOld").textContent = from;
   el("fxNew").textContent = to;
-  var goal = weekGoal(), wn = weekCount();
-  el("fxText").textContent = to === 1 ? t("sk.first") : t("sk.days", {n:to});
-  el("fxSub").textContent = wn >= goal ? t("wg.fxGoal") : t("wg.fx", {n:wn, goal:goal});
+  el("fxText").textContent = to === 1 ? t("sk.day1") : t("sk.days", {n:to});
+  el("fxSub").textContent = streakLine(to);
   var box = el("sparks"); box.innerHTML = "";
   for (var i = 0; i < 14; i++){
     var sp = h("span", "spark"), ang = (i / 14) * Math.PI * 2, dist = 120 + Math.random() * 90;
