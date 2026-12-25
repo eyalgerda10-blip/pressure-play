@@ -699,7 +699,7 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <h1 id="tiTitle"></h1>
     <ul class="t-steps rules" id="tiRules"></ul>
     <div style="font-weight:700" id="tiPosL"></div>
-    <div class="lvl-pick" id="tiPos" role="group" aria-labelledby="tiPosL"></div>
+    <div class="lvl-pick" id="tiPos" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-labelledby="tiPosL"></div>
     <button class="primary" id="tiBtn"></button>
     <p class="muted" id="tiLast" style="margin-top:12px;text-align:center"></p>
   </section>
@@ -814,7 +814,7 @@ function boot(){
     // לבקש מהדפדפן לא למחוק את מה שנשמר
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
     staticTexts(); loadUse();
-    var shared = /^(CB|DM|FB)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
+    var shared = /^(CB|DM|FB|WG)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (new URLSearchParams(location.search).get("match")){ openMatch(); return; }
     if (shared){ openTest(shared[1], shared[2]); return; }
     var direct = new URLSearchParams(location.search).get("s");
@@ -859,7 +859,7 @@ document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click
 // ================= פתיחה: 5 שאלות =================
 var OB = [
   {key:"name", type:"text"},
-  {key:"pos", options:["CB","DM","FB","OTHER"]},
+  {key:"pos", options:["CB","DM","FB","WG","OTHER"]},
   {key:"level", options:["street","youth","academy"]},
   {key:"hard", options:["press","receiving","transition","cross","unknown"]},
   {key:"days", options:[3,4,5,7], grid:true}
@@ -922,7 +922,7 @@ function renderWaitlist(){
   el("wlTitle").textContent = t("wl.title");
   el("wlText").textContent = t("wl.text");
   var box = el("wlChoices"); box.innerHTML = "";
-  ["CB","DM","FB"].forEach(function(p){
+  ["CB","DM","FB","WG"].forEach(function(p){
     var b = h("button", "choice", t("wl.as", {pos:t("pos." + p)}));
     b.addEventListener("click", function(){ obDraft.pos = p; obDraft.waitlist = true; obStep = 2; nav("onboard"); });
     box.appendChild(b);
@@ -1398,13 +1398,14 @@ el("setSound").addEventListener("change", function(){ settings.sound = el("setSo
 el("prDemo").addEventListener("click", function(){ if (!profile) return; var n = streakNow().n; celebrate(n, n + 1, function(){ nav("dev"); }); });
 el("prReset").addEventListener("click", function(){
   if (!confirm(t("pr.resetConfirm"))) return;
-  var kept = store.get("review", null);
-  store.clear(); if (kept) store.set("review", kept); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
+  var kept = store.get("review", null), seeded = store.get("reviewWg", 0);
+  store.clear(); if (kept) store.set("review", kept); if (seeded) store.set("reviewWg", seeded); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
 });
 
 // ================= כל התרחישים (בדיקה) =================
 // לא מופיע לשחקנים. נכנסים אליו רק עם ?dev=1 בסוף הכתובת
 function renderDev(){
+  rvSeed();
   el("devTitle").textContent = t("pr.all");
   el("prDemo").textContent = t("ui.demoStreak");
   el("prReset").textContent = t("pr.reset");
@@ -1412,7 +1413,7 @@ function renderDev(){
   el("devPlayAll").textContent = t("ui.playAll");
   el("devReview").textContent = t("rv.open", {n:rvDone(), total:index.length});
   var box = el("groups"); box.innerHTML = "";
-  ["CB","DM","FB"].forEach(function(pos){
+  ["CB","DM","FB","WG"].forEach(function(pos){
     var items = index.filter(function(s){ return s.position === pos; });
     if (!items.length) return;
     var g = h("div", "group"); g.appendChild(h("h3", "", t("pos." + pos)));
@@ -1430,8 +1431,15 @@ function renderDev(){
 // ================= אישור מצבים (בדיקה) =================
 // אייל עובר על כל המצבים בלי שעון: המהלך רץ, התשובה הנכונה מסומנת, ולחיצה על תשובה אחרת מראה מה קורה בה.
 // נשמר בטלפון תחת "review": {id: {v:"ok"|"fix", note}}
-var RV_POS = ["CB","DM","FB"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
+var RV_POS = ["CB","DM","FB","WG"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
 var rv = null;   // המצב הפתוח: {pos, ids, i, base, step, pick, t0, raf}
+var RV_WG = ["wg-02","wg-03","wg-04","wg-05","wg-06","wg-07","wg-09","wg-11","wg-m1"];   // אייל הסכים איתם בדף הניסיון, 25.12.2026
+function rvSeed(){
+  if (store.get("reviewWg", 0)) return;
+  var all = rvAll();
+  RV_WG.forEach(function(id){ if (!all[id]) all[id] = {v:"ok"}; });
+  store.set("review", all); store.set("reviewWg", 1);
+}
 function rvAll(){ return store.get("review", {}); }
 // מה קרה לפני שהיה מסך אישור: מצב ששיחקו בו, או שסומן בו "לא מסכים". זה לא נחשב אישור
 function rvOld(id){
@@ -1443,6 +1451,7 @@ function rvCountOf(ids, v){ var a = rvAll(); return ids.filter(function(id){ ret
 function rvDone(){ return rvCountOf(index.map(function(s){ return s.id; })); }
 
 function renderReview(){
+  rvSeed();
   rvStop();
   el("rvItem").hidden = true; el("rvHome").hidden = false;
   var n = rvDone(), all = rvAll();
@@ -2506,7 +2515,9 @@ var TESTS = {
   DM:{A:["dm-03","dm-09","dm-12","dm-m1","dm-04","dm-06","dm-15","dm-m4","dm-07","dm-10"],
       B:["dm-14","dm-16","dm-11","dm-m2","dm-05","dm-13","dm-20","dm-m3","dm-08","dm-17"]},
   FB:{A:["fb-09","fb-07","fb-15","fb-m1","fb-03","fb-13","fb-11","fb-m2","fb-18","fb-08"],
-      B:["fb-14","fb-17","fb-12","fb-m3","fb-04","fb-06","fb-19","fb-m4","fb-05","fb-10"]}
+      B:["fb-14","fb-17","fb-12","fb-m3","fb-04","fb-06","fb-19","fb-m4","fb-05","fb-10"]},
+  WG:{A:["wg-12","wg-19","wg-25","wg-m3","wg-04","wg-16","wg-10","wg-m2","wg-27","wg-33"],
+      B:["wg-13","wg-21","wg-30","wg-m5","wg-07","wg-17","wg-26","wg-m6","wg-11","wg-23"]}
 };
 var TEST_MS = 5000, TEST_FULL_MS = 1500;   // כל החלטה: 5 שניות. עד שנייה וחצי מקבלים את כל נקודות המהירות
 var test = {pos:"CB", form:"A"}, testShared = null;
@@ -2535,7 +2546,7 @@ function renderTestIntro(){
   if (wk){ el("tiBtn").textContent = t(w ? "wk.go" : "ts.start"); el("tiLast").textContent = w ? t("wk.half") : ""; return; }
   el("tiPosL").textContent = t("ts.pos");
   var box = el("tiPos"); box.innerHTML = "";
-  ["CB","DM","FB"].forEach(function(p){
+  ["CB","DM","FB","WG"].forEach(function(p){
     var b = h("button", "", t("pos." + p)); b.setAttribute("aria-pressed", String(p === test.pos));
     b.addEventListener("click", function(){ test = {pos:p, form:testShared || nextForm(p)}; renderTestIntro(); });
     box.appendChild(b);

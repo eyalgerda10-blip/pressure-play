@@ -979,6 +979,322 @@
       "topics": [
         "cross"
       ]
+    },
+    {
+      "id": "wg-01",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-02",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-03",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-04",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "wg-05",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-06",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-07",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-08",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-09",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-10",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 3,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "wg-11",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-12",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press",
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-13",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-14",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-15",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-16",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-17",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "wg-18",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "wg-19",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-20",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-21",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-22",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-23",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 3,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-24",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-25",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-26",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-27",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-28",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "wg-29",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-30",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-31",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 3,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "wg-32",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "wg-33",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 3,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-34",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-35",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-36",
+      "position": "WG",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-m1",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-m2",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "wg-m3",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 1
+    },
+    {
+      "id": "wg-m4",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 3,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-m5",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "wg-m6",
+      "position": "WG",
+      "type": "marking",
+      "difficulty": 2
     }
   ]
 }
