@@ -2532,8 +2532,8 @@ function openSheet(){
   var chosen = S.choice ? optionById(S.choice) : null, right = optionById(sc.correctOptionId);
   function dot(x){ return /[.!?]$/.test(x) ? x : x + "."; }   // שני הסברים אחד אחרי השני צריכים נקודה ביניהם
   el("rWhy").textContent = ok ? dot(tS(right.explainKey)) : (chosen ? dot(tS(chosen.explainKey)) + " " : "") + dot(tS(right.explainKey));
-  el("rStep").hidden = !S.follow;
-  if (S.follow) el("rStep").textContent = t("fu.kicker") + (S.assumed ? "" : " · " + t("fu.firstOk"));
+  el("rStep").hidden = false;   // תמיד כתוב באיזה תפקיד אתה, גם אחרי הבחירה
+  el("rStep").textContent = t("pos." + sc.position) + (S.follow ? " · " + t("fu.kicker") + (S.assumed ? "" : " · " + t("fu.firstOk")) : "");
   var prin = S.follow ? sc.principle : principles[sc.id];
   el("rPrin").hidden = !prin || (session && session.kind === "weekly");
   el("rPrinK").textContent = t("prin.k"); el("rPrinV").textContent = prin ? t("prin." + prin) : "";
