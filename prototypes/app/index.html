@@ -198,6 +198,27 @@ body.wide .q-opts{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
 .toggle input{width:22px;height:22px;accent-color:var(--marker)}
 .devnote{font-size:14px;color:var(--chalk-muted);margin-top:22px}
 
+/* אישור מצבים (בדיקה) */
+.rv-stage{margin:0 auto 8px;overflow:hidden}
+.rv-title{font-size:21px;margin-bottom:2px}
+#rvItem .top{margin-bottom:0}
+.rv-intro{font-size:15px;font-weight:600;line-height:1.3;margin:0 0 6px}
+.rv-cap{font-weight:700;font-size:15px;line-height:1.3;margin:0 0 6px;min-height:20px}
+#s-review .options button{opacity:1}
+.rv-why{margin-top:6px;padding:8px 12px;font-size:15px;line-height:1.35}
+.rv-why p{margin:0}
+.rv-why p+p{margin-top:6px}
+.rv-foot{position:sticky;bottom:0;background:var(--board);margin:0 -16px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+.rv-foot.edit{position:static}
+.rv-foot .primary,.rv-foot .secondary{margin-top:0}
+.rv-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rv-nav{display:flex;margin-inline-start:auto}
+.rv-nav button{min-height:44px;border:0;background:transparent;color:var(--chalk-muted);font-weight:600;font-size:15px;padding:0 8px}
+.rv-nav button:disabled{opacity:.35}
+.rv-foot .note{margin:0 0 8px}
+.rv-pos{margin-top:14px}
+.rv-pos summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--chalk-muted);font-size:16px}
+
 /* רשימת תרחישים (בדיקה) */
 .group{margin-top:22px}
 .group h3{margin-bottom:8px}
@@ -519,11 +540,50 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
     <button class="secondary" id="prUse"></button>
   </section>
 
+  <!-- ============ אישור מצבים (בדיקה) ============ -->
+  <section id="s-review" hidden>
+    <div id="rvHome">
+      <div class="top"><h2 id="rvH"></h2><button class="x" id="rvHomeX"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p id="rvCount" style="font-weight:700;margin:0"></p>
+      <p class="muted" id="rvHelp" style="font-size:16px"></p>
+      <div id="rvPos"></div>
+      <div id="rvSum" hidden>
+        <button class="primary" id="rvCopy"></button>
+        <details style="margin-top:8px"><summary class="muted" id="rvPrevL" style="cursor:pointer;min-height:44px;display:flex;align-items:center"></summary><div class="preview-msg" id="rvPrev"></div></details>
+      </div>
+      <details id="rvMove"><summary class="muted" id="rvMoveL" style="cursor:pointer;min-height:44px;display:flex;align-items:center"></summary>
+        <p class="muted" id="rvMoveX" style="font-size:16px"></p>
+        <textarea class="note" id="rvPaste" aria-labelledby="rvMoveL"></textarea>
+        <button class="secondary" id="rvImport"></button>
+        <p id="rvMoveMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p>
+      </details>
+    </div>
+    <div id="rvItem" hidden>
+      <div class="top"><span class="muted" id="rvWhere" style="font-weight:700;font-size:15px;white-space:nowrap"></span><span class="rv-nav"><button id="rvBack"></button><button id="rvSkip"></button></span><button class="x" id="rvItemX"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <h2 class="rv-title" id="rvTitle"></h2>
+      <p class="rv-intro" id="rvIntro"></p>
+      <div class="rv-stage" id="rvStage"><canvas id="rvPitch" role="img"></canvas></div>
+      <p class="rv-cap" id="rvCap" aria-live="polite"></p>
+      <div class="options done" id="rvOpts" role="group"></div>
+      <div class="card rv-why"><p id="rvWhy"></p><p class="accent" id="rvPrin" style="font-weight:700"></p><p class="muted" id="rvDebate"></p><p class="muted" id="rvOld"></p></div>
+      <button class="secondary" id="rvStep"></button>
+      <div class="rv-foot" id="rvFoot">
+        <div id="rvAsk"><div class="rv-two"><button class="primary" id="rvOk"></button><button class="secondary" id="rvFix" style="min-height:56px"></button></div></div>
+        <div id="rvEdit" hidden>
+          <label for="rvNote" id="rvNoteL" style="display:block;font-weight:700;margin-bottom:6px"></label>
+          <textarea class="note" id="rvNote"></textarea>
+          <div class="rv-two"><button class="primary" id="rvSave"></button><button class="secondary" id="rvCancel" style="min-height:56px"></button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ כל התרחישים (בדיקה) ============ -->
   <section id="s-dev" hidden>
     <div class="top"><h2 id="devTitle"></h2>
       <button class="x" id="devClose" aria-label="חזרה"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <button class="primary" id="devReview" style="margin:0 0 16px"></button>
     <div class="panel-card" id="panelCard">
       <div class="k" id="pcK"></div>
       <h3 id="pcT"></h3>
@@ -781,7 +841,7 @@ function staticTexts(){
 }
 
 // ---------- ניווט ----------
-var SCREENS = ["testIntro","testEnd","q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","play","summary","warmupDone","match"];
+var SCREENS = ["testIntro","testEnd","q","send","modeEnd","splash","onboard","calibIntro","calibResult","waitlist","home","progress","profile","dev","review","play","summary","warmupDone","match"];
 var TABBED = {home:1, progress:1, profile:1};
 function nav(name){
   SCREENS.forEach(function(s){ el("s-" + s).hidden = s !== name; });
@@ -1338,7 +1398,8 @@ el("setSound").addEventListener("change", function(){ settings.sound = el("setSo
 el("prDemo").addEventListener("click", function(){ if (!profile) return; var n = streakNow().n; celebrate(n, n + 1, function(){ nav("dev"); }); });
 el("prReset").addEventListener("click", function(){
   if (!confirm(t("pr.resetConfirm"))) return;
-  store.clear(); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
+  var kept = store.get("review", null);
+  store.clear(); if (kept) store.set("review", kept); profile = null; settings = {fog:false, sound:true, secs:5}; startOnboarding();
 });
 
 // ================= כל התרחישים (בדיקה) =================
@@ -1349,6 +1410,7 @@ function renderDev(){
   el("prReset").textContent = t("pr.reset");
   renderPanelCard();
   el("devPlayAll").textContent = t("ui.playAll");
+  el("devReview").textContent = t("rv.open", {n:rvDone(), total:index.length});
   var box = el("groups"); box.innerHTML = "";
   ["CB","DM","FB"].forEach(function(pos){
     var items = index.filter(function(s){ return s.position === pos; });
@@ -1365,6 +1427,218 @@ function renderDev(){
     g.appendChild(l); box.appendChild(g);
   });
 }
+// ================= אישור מצבים (בדיקה) =================
+// אייל עובר על כל המצבים בלי שעון: המהלך רץ, התשובה הנכונה מסומנת, ולחיצה על תשובה אחרת מראה מה קורה בה.
+// נשמר בטלפון תחת "review": {id: {v:"ok"|"fix", note}}
+var RV_POS = ["CB","DM","FB"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
+var rv = null;   // המצב הפתוח: {pos, ids, i, base, step, pick, t0, raf}
+function rvAll(){ return store.get("review", {}); }
+// מה קרה לפני שהיה מסך אישור: מצב ששיחקו בו, או שסומן בו "לא מסכים". זה לא נחשב אישור
+function rvOld(id){
+  var a = panelData().answers[id];
+  return a && a.dis ? "dis" : a || attempts().some(function(x){ return x.id === id; }) ? "played" : "";
+}
+function rvIds(pos){ return index.filter(function(s){ return s.position === pos; }).map(function(s){ return s.id; }); }
+function rvCountOf(ids, v){ var a = rvAll(); return ids.filter(function(id){ return a[id] && (!v || a[id].v === v); }).length; }
+function rvDone(){ return rvCountOf(index.map(function(s){ return s.id; })); }
+
+function renderReview(){
+  rvStop();
+  el("rvItem").hidden = true; el("rvHome").hidden = false;
+  var n = rvDone(), all = rvAll();
+  el("rvH").textContent = t("rv.title");
+  el("rvCount").textContent = t("rv.count", {n:n, total:index.length});
+  el("rvHelp").textContent = t("rv.help");
+  el("rvHomeX").setAttribute("aria-label", t("ui.close"));
+  var box = el("rvPos"); box.innerHTML = "";
+  RV_POS.forEach(function(pos){
+    var ids = rvIds(pos), d = rvCountOf(ids), fix = rvCountOf(ids, "fix");
+    if (!ids.length) return;
+    var g = h("div", "rv-pos"), b = h("button", "item");
+    b.appendChild(h("span", "", t("pos." + pos)));
+    b.appendChild(h("span", "badge" + (d === ids.length ? " mark" : ""), t("rv.of", {n:d, total:ids.length}) + (fix ? " · " + t("rv.fixN", {n:fix}) : "")));
+    b.addEventListener("click", function(){ rvStart(pos, null); });
+    g.appendChild(b);
+    var det = h("details"); det.appendChild(h("summary", "", t("rv.list")));
+    var l = h("div", "list");
+    ids.forEach(function(id){
+      var r = all[id], it = h("button", "item");
+      it.appendChild(h("span", "", t(id + ".title")));
+      if (r) it.appendChild(h("span", "badge" + (r.v === "ok" ? " mark" : ""), t(r.v === "ok" ? "rv.isOk" : "rv.isFix")));
+      else if (rvOld(id)) it.appendChild(h("span", "badge", t(rvOld(id) === "dis" ? "rv.isDis" : "rv.isPlayed")));
+      it.addEventListener("click", function(){ rvStart(pos, id); });
+      l.appendChild(it);
+    });
+    det.appendChild(l); g.appendChild(det); box.appendChild(g);
+  });
+  el("rvSum").hidden = !n;
+  el("rvCopy").textContent = t("rv.copy");
+  el("rvPrevL").textContent = t("sd.preview");
+  el("rvPrev").textContent = n ? rvMessage() : "";
+  el("rvMoveL").textContent = t("rv.moveL"); el("rvMoveX").textContent = t("rv.moveX"); el("rvImport").textContent = t("rv.import");
+}
+// קורא סיכום שהועתק ממכשיר אחר: שורת מאושרים (מזהים עם פסיקים) ושורה לכל תיקון
+function rvImport(text){
+  var known = {}, all = rvAll(), n = 0;
+  index.forEach(function(s){ known[s.id] = 1; });
+  function put(id, v, note){ if (!known[id]) return; all[id] = {v:v}; if (note) all[id].note = note; n++; }
+  text.split("\n").forEach(function(line){
+    line = line.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
+    if (/^[a-z]{2}-m?\d+(\s*,\s*[a-z]{2}-m?\d+)*$/.test(line)){ line.split(",").forEach(function(id){ put(id.trim(), "ok"); }); return; }
+    var m = /^([a-z]{2}-m?\d+)\s+(.*)$/.exec(line);
+    if (!m || !known[m[1]]) return;
+    var head = t(m[1] + ".title") + ": ";
+    put(m[1], "fix", m[2].indexOf(head) === 0 ? m[2].slice(head.length) : "");
+  });
+  if (n) store.set("review", all);
+  return n;
+}
+
+function rvMessage(){
+  var all = rvAll(), ids = index.map(function(s){ return s.id; });
+  var ok = ids.filter(function(id){ return all[id] && all[id].v === "ok"; }), fix = ids.filter(function(id){ return all[id] && all[id].v === "fix"; });
+  var out = [t("rv.msgHead", {n:ok.length + fix.length, total:ids.length})];
+  if (fix.length){
+    out.push("", t("rv.msgFix", {n:fix.length}));
+    fix.forEach(function(id){ out.push(id + " " + t(id + ".title") + (all[id].note ? ": " + all[id].note : "")); });
+  }
+  if (ok.length) out.push("", t("rv.msgOk", {n:ok.length}), ok.join(", "));
+  return out.join("\n");
+}
+
+function rvStart(pos, id){
+  var ids = rvIds(pos), all = rvAll(), i = id ? ids.indexOf(id) : ids.findIndex(function(x){ return !all[x]; });
+  rvOpen(pos, ids, i < 0 ? 0 : i);
+}
+function rvOpen(pos, ids, i){
+  rvStop(); stopLoop(); session = null;
+  var mine = rv = {pos:pos, ids:ids, i:i, raf:0};
+  getJSON("scenarios/" + ids[i] + ".json").then(function(d){
+    if (rv !== mine) return;
+    rv.base = d;
+    canvas = el("rvPitch"); ctx = canvas.getContext("2d");
+    el("rvHome").hidden = true; el("rvItem").hidden = false;
+    el("rvWhere").textContent = t("pos." + pos) + " · " + t("rv.of", {n:i + 1, total:ids.length});
+    el("rvTitle").textContent = t(d.id + ".title");
+    el("rvItemX").setAttribute("aria-label", t("ui.close"));
+    el("rvDebate").hidden = !RV_DEBATE[d.id];
+    el("rvDebate").textContent = RV_DEBATE[d.id] ? t("rv.debate." + d.id) : "";
+    var was = rvOld(d.id);
+    el("rvOld").hidden = !was; el("rvOld").textContent = was ? t(was === "dis" ? "rv.oldDis" : "rv.oldPlayed") : "";
+    el("rvBack").textContent = t("rv.back"); el("rvBack").disabled = i === 0;
+    el("rvSkip").textContent = t("rv.skip"); el("rvSkip").disabled = i === ids.length - 1;
+    var r = rvAll()[d.id];
+    el("rvOk").textContent = t(r && r.v === "ok" ? "rv.isOkNow" : "rv.ok");
+    el("rvFix").textContent = t(r && r.v === "fix" ? "rv.isFixNow" : "rv.fix");
+    el("rvNoteL").textContent = t("rv.noteL"); el("rvNote").value = r && r.note || "";
+    el("rvSave").textContent = t("rv.save"); el("rvCancel").textContent = t("rv.cancel");
+    rvEdit(false); rvStepTo(1);
+    window.scrollTo(0, 0);
+  }).catch(function(e){ if (rv !== mine) return; renderReview(); alert(t("ts.net")); });
+}
+function rvStop(){
+  if (!rv) return;
+  if (rv.raf) cancelAnimationFrame(rv.raf);
+  rv = null; sc = null; S = {};
+  canvas = el("pitch"); ctx = canvas.getContext("2d");
+}
+
+// שלב 1 הוא המצב עצמו. שלב 2 הוא ההחלטה השנייה, אם יש, ונבנה כמו ב-startFollow
+function rvStepTo(step){
+  sc = rv.base; rv.step = step;
+  VT0 = sc.view ? sc.view.top : 0.4; VB0 = sc.view ? sc.view.bottom : 1.03;
+  if (step === 2){
+    var f = sc.followUp, d = JSON.parse(JSON.stringify(sc));
+    d.entities.forEach(function(e){ var p = freezePos(e.id); e.track = f.tracks[e.id] || [[0, p.x, p.y]]; });
+    d.freezeAtMs = f.twistMs; d.options = f.options; d.correctOptionId = f.correctOptionId; d.principle = f.principle; d.followUp = null;
+    sc = d;
+  }
+  el("rvIntro").textContent = t(step === 2 ? rv.base.followUp.captionKey : sc.id + ".intro");
+  el("rvStep").hidden = !rv.base.followUp;
+  el("rvStep").textContent = t(step === 2 ? "rv.step1" : "rv.step2");
+  var prin = step === 2 ? sc.principle : principles[sc.id];
+  el("rvPrin").hidden = !prin; el("rvPrin").textContent = prin ? t("prin." + prin) : "";
+  var box = el("rvOpts"); box.innerHTML = "";
+  var right = optionById(sc.correctOptionId);
+  [right].concat(sc.options.filter(function(o){ return o !== right; })).forEach(function(o){
+    var b = h("button", "", t(o.labelKey)); b.setAttribute("data-id", o.id);
+    b.addEventListener("click", function(){ rvPick(o.id); });
+    box.appendChild(b);
+  });
+  rvPick(right.id);
+}
+function rvPick(id){
+  rv.pick = id;
+  var o = optionById(id);
+  el("rvOpts").querySelectorAll("button").forEach(function(b){
+    var x = b.getAttribute("data-id");
+    b.className = x === sc.correctOptionId ? "right" : x === id ? "pick" : "";
+    b.setAttribute("aria-pressed", x === id);
+  });
+  el("rvCap").textContent = t("rv.then", {x:t(o.outcome.captionKey)});
+  el("rvWhy").textContent = t(o.explainKey);
+  rvLayout(); rvPlay();
+}
+// הגובה קבוע לפי גובה המסך, כדי שגם ההסבר ייראה בלי גלילה, וכל רוחב המגרש נראה תמיד
+function rvLayout(){
+  document.body.classList.remove("wide");
+  var vh = window.visualViewport && !el("rvEdit").contains(document.activeElement) ? window.visualViewport.height : window.innerHeight;
+  VT = VT0; VB = VB0;
+  W = Math.min(document.documentElement.clientWidth || 375, 560); H = Math.round(Math.max(220, vh * 0.39));
+  frame();
+  W = Math.min(W, Math.round(PX * SPAN_X)); VL = 0.5 - W / PX / 2; VR = 1 - VL;
+  if (VT < TOP){ H = Math.round((VB - TOP) * PX * 105 / 68); VT = TOP; }
+  var st = el("rvStage");
+  st.style.marginInline = "calc((100% - " + W + "px) / 2)";
+  fit(st);
+}
+// המהלך חוזר בלולאה: עד העצירה, רגע לראות את המצב, מה קורה אחרי התשובה, ושוב
+function rvPlay(){
+  var RV_HOLD = 1800, RV_END = 2200;
+  if (rv.raf) cancelAnimationFrame(rv.raf);
+  var out = optionById(rv.pick).outcome, t0 = performance.now(), a = sc.freezeAtMs + 500, b = a + RV_HOLD, c = b + out.durationMs + RV_END;
+  function tick(now){
+    if (!rv) return;
+    var d = (now - t0) % c;
+    S = d < 500 ? {phase:"preview"} : d < a ? {phase:"run", t0:now - (d - 500)} : d < b ? {phase:"decide"} :
+        {phase:d < b + out.durationMs ? "outcome" : "after", oStart:now - (d - b), out:out, choice:rv.pick};
+    render(now);
+    rv.raf = requestAnimationFrame(tick);
+  }
+  rv.raf = requestAnimationFrame(tick);
+}
+
+function rvEdit(on){
+  el("rvEdit").hidden = !on; el("rvAsk").hidden = on;
+  el("rvFoot").classList.toggle("edit", on);
+  if (on) el("rvNote").focus();
+}
+function rvMark(v, note){
+  var all = rvAll(), id = rv.base.id;
+  all[id] = {v:v}; if (note) all[id].note = note;
+  store.set("review", all);
+  // הבא שעוד לא עברו עליו: קודם אחרי הנוכחי, אחר כך מההתחלה
+  var n = rv.ids.length, nx = -1;
+  for (var k = 1; k < n && nx < 0; k++){ var j = (rv.i + k) % n; if (!all[rv.ids[j]]) nx = j; }
+  if (nx < 0) nav("review"); else rvOpen(rv.pos, rv.ids, nx);
+}
+el("devReview").addEventListener("click", function(){ nav("review"); });
+el("rvHomeX").addEventListener("click", function(){ nav("dev"); });
+el("rvImport").addEventListener("click", function(){
+  var n = rvImport(el("rvPaste").value);
+  if (n) { el("rvPaste").value = ""; renderReview(); }
+  el("rvMoveMsg").textContent = n ? t("rv.moved", {n:n}) : t("rv.moveBad");
+});
+el("rvItemX").addEventListener("click", function(){ nav("review"); });
+el("rvCopy").addEventListener("click", function(){ copyText(rvMessage(), el("rvCopy")); });
+el("rvStep").addEventListener("click", function(){ rvStepTo(rv.step === 2 ? 1 : 2); });
+el("rvOk").addEventListener("click", function(){ if (rv && rv.base) rvMark("ok"); });
+el("rvFix").addEventListener("click", function(){ rvEdit(true); });
+el("rvCancel").addEventListener("click", function(){ rvEdit(false); });
+el("rvSave").addEventListener("click", function(){ if (rv && rv.base) rvMark("fix", el("rvNote").value.replace(/\s+/g, " ").trim()); });
+el("rvBack").addEventListener("click", function(){ rvOpen(rv.pos, rv.ids, rv.i - 1); });
+el("rvSkip").addEventListener("click", function(){ rvOpen(rv.pos, rv.ids, rv.i + 1); });
+
 el("devClose").addEventListener("click", function(){ nav(profile ? "home" : "splash"); });
 el("devPlayAll").addEventListener("click", function(){ startSession("single", index.map(function(s){ return s.id; })); });
 
@@ -2520,7 +2794,7 @@ function renderWarmupDone(){
 el("wdBtn").addEventListener("click", function(){ nav("home"); });
 
 var RENDER = {testIntro:renderTestIntro, testEnd:renderTestEnd, send:renderSend, splash:renderSplash, onboard:renderOnboard, calibIntro:renderCalibIntro, calibResult:renderCalibResult, waitlist:renderWaitlist,
-  home:renderHome, progress:renderProgress, profile:renderProfile, dev:renderDev, summary:renderSummary, warmupDone:renderWarmupDone, match:renderMatch};
+  home:renderHome, progress:renderProgress, profile:renderProfile, dev:renderDev, review:renderReview, summary:renderSummary, warmupDone:renderWarmupDone, match:renderMatch};
 
 // ================= מנוע התרחישים (מהנגן) =================
 var canvas = el("pitch"), ctx = canvas.getContext("2d");
@@ -3064,6 +3338,7 @@ el("closeBtn").addEventListener("click", quitSession);
 // באייפון הגודל הנכון מגיע לפעמים רק אחרי שהסיבוב נגמר, לכן מסדרים שוב רגע אחר כך
 function refit(){
   if (!sc) return;
+  if (rv){ rvLayout(); render(performance.now()); return; }
   if (Q && !el("s-q").hidden && !el("qCard").hidden){ VT = VT0; VB = VB0; layout(el("qCard"), 330); render(performance.now()); }   // שינוי גודל מוחק את הציור, לכן מציירים שוב
   else if (!el("s-play").hidden && !el("stage").hidden){ resize(); render(performance.now()); }
 }
