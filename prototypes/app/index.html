@@ -730,7 +730,7 @@ a.secondary{color:inherit;text-decoration:none}
     <h1 id="tiTitle"></h1>
     <ul class="t-steps rules" id="tiRules"></ul>
     <div style="font-weight:700" id="tiPosL"></div>
-    <div class="lvl-pick" id="tiPos" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-labelledby="tiPosL"></div>
+    <div class="lvl-pick" id="tiPos" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-labelledby="tiPosL"></div>
     <button class="primary" id="tiBtn"></button>
     <p class="muted" id="tiLast" style="margin-top:12px;text-align:center"></p>
   </section>
@@ -850,7 +850,7 @@ function boot(){
     // לבקש מהדפדפן לא למחוק את מה שנשמר
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
     staticTexts(); loadUse();
-    var shared = /^(CB|DM|FB|WG|ST)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
+    var shared = /^(CB|DM|CM|FB|WG|ST)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (new URLSearchParams(location.search).get("match")){ openMatch(); return; }
     if (shared){ openTest(shared[1], shared[2]); return; }
     var invited = new URLSearchParams(location.search).get("league");
@@ -898,7 +898,7 @@ document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click
 // ================= פתיחה: 5 שאלות =================
 var OB = [
   {key:"name", type:"text"},
-  {key:"pos", options:["CB","DM","FB","WG","ST","OTHER"]},
+  {key:"pos", grid:true, options:["CB","DM","CM","FB","WG","ST","OTHER"]},
   {key:"level", options:["street","youth","academy"]},
   {key:"hard", options:["press","receiving","transition","cross","unknown"]},
   {key:"days", options:[3,4,5,7], grid:true}
@@ -961,7 +961,7 @@ function renderWaitlist(){
   el("wlTitle").textContent = t("wl.title");
   el("wlText").textContent = t("wl.text");
   var box = el("wlChoices"); box.innerHTML = "";
-  ["CB","DM","FB","WG","ST"].forEach(function(p){
+  ["CB","DM","CM","FB","WG","ST"].forEach(function(p){
     var b = h("button", "choice", t("wl.as", {pos:t("pos." + p)}));
     b.addEventListener("click", function(){ obDraft.pos = p; obDraft.waitlist = true; obStep = 2; nav("onboard"); });
     box.appendChild(b);
@@ -1316,7 +1316,7 @@ function pickWarmup(){
   var easy = mine.filter(function(s){ return okIds[s.id] || s.difficulty === 1; });
   // מעט קלים (למשל אחרי הרבה טעויות)? מוסיפים בינוניים, כדי שלא יחזרו אותם שלושה
   if (easy.length < 9) easy = easy.concat(mine.filter(function(s){ return s.difficulty === 2 && easy.indexOf(s) < 0; }));
-  if (easy.length < 3) easy = mine;
+  if (easy.length < 3) easy = mine.length < 3 ? index.filter(function(s){ return s.position === profile.pos; }) : mine;
   return byShown(easy, "warmup", function(s){ return s.id; }, function(s){ return Math.random() - s.difficulty; }).slice(0, 3).map(function(o){ return o.x.id; });
 }
 
@@ -1455,7 +1455,7 @@ function renderDev(){
   el("devPlayAll").textContent = t("ui.playAll");
   el("devReview").textContent = t("rv.open", {n:rvDone(), total:index.length});
   var box = el("groups"); box.innerHTML = "";
-  ["CB","DM","FB","WG","ST"].forEach(function(pos){
+  ["CB","DM","CM","FB","WG","ST"].forEach(function(pos){
     var items = index.filter(function(s){ return s.position === pos; });
     if (!items.length) return;
     var g = h("div", "group"); g.appendChild(h("h3", "", t("pos." + pos)));
@@ -1473,11 +1473,12 @@ function renderDev(){
 // ================= אישור מצבים (בדיקה) =================
 // אייל עובר על כל המצבים בלי שעון: המהלך רץ, התשובה הנכונה מסומנת, ולחיצה על תשובה אחרת מראה מה קורה בה.
 // נשמר בטלפון תחת "review": {id: {v:"ok"|"fix", note}}
-var RV_POS = ["CB","DM","FB","WG","ST"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
+var RV_POS = ["CB","DM","CM","FB","WG","ST"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
 var rv = null;   // המצב הפתוח: {pos, ids, i, base, step, pick, t0, raf}
 var RV_WG = ["wg-02","wg-03","wg-04","wg-05","wg-06","wg-07","wg-09","wg-11","wg-m1"];   // אייל הסכים איתם בדף הניסיון, 25.12.2026
 var RV_ST = ["st-01","st-02","st-03","st-04","st-05","st-06","st-07","st-08","st-09","st-11","st-12","st-13","st-14","st-15","st-16","st-17","st-19","st-20","st-21","st-22","st-24","st-25","st-26","st-28","st-29","st-30","st-31","st-32","st-33","st-34","st-35","st-m1","st-m2","st-m4"];   // כנ"ל, 26.12.2026
-var RV_SEEDS = {reviewWg:RV_WG, reviewSt:RV_ST};
+var RV_CM = ["cm-01","cm-02","cm-03","cm-05","cm-07","cm-08","cm-09","cm-10","cm-11","cm-m1"];
+var RV_SEEDS = {reviewWg:RV_WG, reviewSt:RV_ST, reviewCm:RV_CM};
 function rvSeed(){
   Object.keys(RV_SEEDS).forEach(function(k){
     if (store.get(k, 0)) return;
@@ -2569,6 +2570,8 @@ var TESTS = {
       B:["cb-17","cb-20","cb-05","cb-m3","cb-07","cb-15","cb-19","cb-m4","cb-09","cb-10"]},
   DM:{A:["dm-03","dm-09","dm-12","dm-m1","dm-04","dm-06","dm-15","dm-m4","dm-07","dm-10"],
       B:["dm-14","dm-16","dm-11","dm-m2","dm-05","dm-13","dm-20","dm-m3","dm-08","dm-17"]},
+  CM:{A:["cm-09","cm-04","cm-03","cm-m1","cm-06","cm-07","cm-05","cm-10","cm-08","cm-11"],
+      B:["cm-04","cm-09","cm-02","cm-m1","cm-07","cm-01","cm-10","cm-06","cm-11","cm-05"]},
   FB:{A:["fb-09","fb-07","fb-15","fb-m1","fb-03","fb-13","fb-11","fb-m2","fb-18","fb-08"],
       B:["fb-14","fb-17","fb-12","fb-m3","fb-04","fb-06","fb-19","fb-m4","fb-05","fb-10"]},
   WG:{A:["wg-12","wg-19","wg-25","wg-m3","wg-04","wg-16","wg-10","wg-m2","wg-27","wg-33"],
@@ -2603,7 +2606,7 @@ function renderTestIntro(){
   if (wk){ el("tiBtn").textContent = t(w ? "wk.go" : "ts.start"); el("tiLast").textContent = w ? t("wk.half") : ""; return; }
   el("tiPosL").textContent = t("ts.pos");
   var box = el("tiPos"); box.innerHTML = "";
-  ["CB","DM","FB","WG","ST"].forEach(function(p){
+  ["CB","DM","CM","FB","WG","ST"].forEach(function(p){
     var b = h("button", "", t("pos." + p)); b.setAttribute("aria-pressed", String(p === test.pos));
     b.addEventListener("click", function(){ test = {pos:p, form:testShared || nextForm(p)}; renderTestIntro(); });
     box.appendChild(b);
@@ -2704,7 +2707,7 @@ el("teCopy").addEventListener("click", function(){ copyText(testMessage(), el("t
 // 3 דקות, פעם בשבוע, והציון נכנס לטבלה של החברים. מתאפס בכל יום שישי בחצות, שעון ישראל.
 // הליגות נשמרות בשרת (Supabase, הקוד ב-tools/league.sql). נשלחים רק כינוי, עמדה, ציון ומהירות. המפתח פה ציבורי ומותר בקוד.
 var LG_URL = "https://mhhwbbmuawyabswmfcvj.supabase.co/rest/v1/rpc/", LG_KEY = "sb_publishable_MKoJ5GB1fnNzCNraw-_Btg_G-y10zkK";
-var LG_POS = ["CB","DM","FB","WG"];   // חלוץ (ST) ייכנס אחרי שהשרת יקבל אותו: tools/league.sql
+var LG_POS = ["CB","DM","FB","WG"];   // חלוץ (ST) וקשר מרכזי (CM) ייכנסו אחרי שהשרת יקבל אותם: tools/league.sql
 // הרשימות קבועות, כדי שכל החברים באותה עמדה יקבלו אותם מצבים. לא משנים שורה של שבוע שכבר התחיל. אחרי 12 שבועות חוזרים להתחלה.
 var LEAGUE_SETS = {
   CB:[
@@ -2734,6 +2737,20 @@ var LEAGUE_SETS = {
     "dm-26 dm-36 dm-35 dm-m5 dm-23 dm-22 dm-12 dm-m6 dm-10 dm-17",
     "dm-03 dm-32 dm-09 dm-m2 dm-11 dm-15 dm-06 dm-m4 dm-19 dm-27",
     "dm-28 dm-14 dm-05 dm-m3 dm-34 dm-29 dm-20 dm-m1 dm-21 dm-08"
+  ],
+  CM:[
+    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
+    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
+    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
+    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
+    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
+    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
+    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
+    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
+    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
+    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
+    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
+    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10"
   ],
   FB:[
     "fb-34 fb-28 fb-26 fb-m1 fb-03 fb-11 fb-21 fb-m4 fb-04 fb-18",

@@ -208,5 +208,17 @@
  "st-m2": "danger",
  "st-m3": "danger",
  "st-m4": "danger",
- "st-m5": "danger"
+ "st-m5": "danger",
+ "cm-01": "pressLeaves",
+ "cm-02": "cover",
+ "cm-03": "pressLeaves",
+ "cm-04": "finalThird",
+ "cm-05": "support",
+ "cm-06": "lane",
+ "cm-07": "pressLeaves",
+ "cm-08": "window",
+ "cm-09": "window",
+ "cm-10": "danger",
+ "cm-11": "danger",
+ "cm-m1": "danger"
 }
