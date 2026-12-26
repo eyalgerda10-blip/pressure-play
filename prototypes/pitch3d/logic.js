@@ -72,7 +72,95 @@ export class Play {
   }
   // אחרי החלטה: d = רגע ההחלטה, s = זמן מאז. מתחיל מהמקום שבו השחקן באמת היה.
   after(id, d, s, outcome, isTimeout) {
+    const h = this.keep(d, outcome, isTimeout);
+    if (h && s > h.at) {
+      const u = (s - h.at) / 1000;
+      if (id === h.id) return h.pos(u);
+      if (id === 'ball') return h.ball(u);
+    }
+    if (h.id && id === 'ball' && s > h.rest) return this.script(id, d, h.rest, outcome, isTimeout);
+    let end = outcome.tracks[id] && id !== 'ball' && !this.marking ? outcome.tracks[id].at(-1)[0] - this.skip(outcome, isTimeout) : Infinity;
+    if (end < Infinity) { this.script(id, d, 0, outcome, isTimeout); end = Math.max(end, this.capped?.t[id]?.end || 0); }
+    if (s <= end || (h && id === h.id)) return this.script(id, d, s, outcome, isTimeout);
+    return this.onward(id, d, s, Math.max(0, end), h, outcome, isTimeout);
+  }
+  skip(outcome, isTimeout) { return isTimeout ? (outcome.tracks[this.presser]?.[1]?.[0] || 0) : 0; }
+  // המסלול הכתוב נגמר: מי שצמוד לבעל הכדור ממשיך איתו, והשאר מאטים בהדרגה ולא קופאים
+  onward(id, d, s, end, h, out, isTimeout) {
+    const c = (h.on ||= {})[id] ||= (() => {
+      const p = this.script(id, d, end, out, isTimeout), q = this.script(id, d, Math.max(0, end - 100), out, isTimeout), v = [(p[0] - q[0]) * W * 10, (p[1] - q[1]) * L * 10], n = Math.hypot(...v), f = n > 5 ? 5 / n : 1;
+      const k = h.id && id !== h.id && end >= h.at ? h.pos((end - h.at) / 1000) : null;
+      return { p, v: end > 50 ? v.map(x => x * f) : [0, 0], k: k && meters(k, p) < 4 ? k : null };
+    })();
+    const g = .6 * (1 - Math.exp(-(s - end) / 600)), now = this.script(id, d, s, out, isTimeout);
+    if (c.k) { const e = h.pos((s - h.at) / 1000), w = .85 * soft((s - end) / 400); return [now[0] + (e[0] - c.k[0]) * w, now[1] + (e[1] - c.k[1]) * w]; }
+    return [now[0] + c.v[0] * g / W, now[1] + c.v[1] * g / L];
+  }
+  // מי שהכדור נשאר אצלו: עוצר, מסתובב, מאיץ ומוביל אותו בנגיעות עד סוף המהלך. הכיוון לפי התרחיש, המהירות של שחקן אמיתי
+  keep(d, out, isTimeout) {
+    const c = this.held; if (c && c.d === d && c.out === out) return c;
+    const r = this.held = { d, out, id: null, at: Infinity }, tr = this.ballTrack(d, out, isTimeout), skip = this.skip(out, isTimeout);
+    if (this.marking || !tr || tr.length < 2 || out.shot) return r;
+    const all = [...this.home, ...this.away], time = i => Math.max(0, tr[i][0] - skip), spot = (id, t) => this.script(id, d, t, out, isTimeout);
+    const who = i => { const n = all.map(id => [meters(this.plain(id, d, time(i), out, isTimeout), tr[i].slice(1)), id]).sort((a, b) => a[0] - b[0])[0]; return n[0] < 2.7 ? n[1] : null; }, has = (id, i) => meters(this.plain(id, d, time(i), out, isTimeout), tr[i].slice(1)) < 2.7;
+    let i = tr.length - 1; let id = out.rec || who(i);
+    if (!id && out.kind === 'good' && i > 1) {     // כדור ארוך לאזור: החבר הקרוב רץ אליו
+      const to = tr[i].slice(1), [q, near] = this.home.filter(x => x !== 'me' && x !== 'gk').map(x => [meters(this.live(x, d + time(i)), to), x]).sort((a, b) => a[0] - b[0])[0];
+      if (q < 14) { const e = this.live(near, d + time(i)); id = near; this.fetch = { d, out, id, from: Math.max(0, Math.min(time(i - 1), time(i) - q * 260)), to: time(i), add: [to[0] - e[0], to[1] - e[1]] }; }
+    } if (!id || id === 'me' || tr[i][2] > .985) return r;
+    while (i > 1 && has(id, i - 1)) i--;
+    let at = time(i); while (at < 6000 && meters(spot(id, at), tr[i].slice(1)) > Math.max(1.3, meters(this.plain(id, d, time(i), out, isTimeout), tr[i].slice(1)) + .1)) at += 20;   // הכדור מחכה למי שעוד בדרך
+    const m = p => [p[0] * W, p[1] * L], p0 = m(spot(id, at)), b0 = m(spot('ball', time(i))), before = m(spot(id, Math.max(0, at - 100))), end = m(tr.at(-1).slice(1)), mine = this.home.includes(id), foes = (mine ? this.away : this.home).filter(x => x !== 'gkA' && x !== 'gk');
+    const v0 = [(p0[0] - before[0]) * 10, (p0[1] - before[1]) * 10], n0 = Math.hypot(...v0), cap = n0 > 5.5 ? 5.5 / n0 : 1; let vx = v0[0] * cap, vy = v0[1] * cap;
+    const far = Math.hypot(end[0] - b0[0], end[1] - b0[1]), secs = (tr.at(-1)[0] - tr[i][0]) / 1000, keeper = id === 'gk' || id === 'gkA', held = mine && out.kind === 'bad';
+    const foe = foes.map(x => m(spot(x, at))).sort((a, b) => Math.hypot(a[0] - p0[0], a[1] - p0[1]) - Math.hypot(b[0] - p0[0], b[1] - p0[1]))[0];
+    let dir;
+    if (far > 1.5) dir = [end[0] - b0[0], end[1] - b0[1]];
+    else { const ax = foe ? p0[0] - foe[0] : 0, ay = foe ? p0[1] - foe[1] : 0, a = Math.hypot(ax, ay) || 1, g = held ? .2 : 1; dir = [ax / a * .9, ay / a * .9 + (mine ? -g : g)]; }
+    const dn = Math.hypot(...dir) || 1; dir = dir.map(x => x / dn);
+    const top = held ? 3 : keeper ? 2.6 : far > 1.5 ? Math.max(3.8, Math.min(6, far / Math.max(.3, secs))) : 4.6, H = .02, P = [p0], N = Math.ceil((Math.max(out.durationMs, at) + 2600 - at) / 1000 / H), near = foes.map(x => [x, 0, 0]);
+    const from = m(this.live('me', d)), A = [Math.atan2(from[1] - p0[1], from[0] - p0[0])]; let [x, y] = p0;
+    for (let j = 1; j <= N; j++) {
+      const t = j * H; let wx = dir[0], wy = dir[1];
+      if (!held && !(j % 5 - 1)) for (const f of near) [f[1], f[2]] = m(spot(f[0], at + t * 1000));
+      if (!held) for (const f of near) {       // עוקף יריב שעומד בדרך
+        const fx = x - f[1], fy = y - f[2], q = Math.hypot(fx, fy); if (q > 4 || fx * dir[0] + fy * dir[1] > 1) continue;
+        const side = Math.sign(fx * -dir[1] + fy * dir[0]) || 1, k = (4 - q) / 4 * 1.6; wx += -dir[1] * side * k; wy += dir[0] * side * k;
+      }
+      if ((x < 3 && wx < 0) || (x > W - 3 && wx > 0)) wx *= Math.max(0, Math.min(x, W - x) - 1) / 2;
+      const room = Math.max(0, Math.min(1, (Math.min(y, L - y) - 5) / 8)); if ((y < 13 && wy < 0) || (y > L - 13 && wy > 0)) wy *= room;
+      const n = Math.max(1, Math.hypot(wx, wy)), v = top * (t < .3 ? .4 : .4 + .6 * soft((t - .3) / .9)); wx *= v / n; wy *= v / n;
+      const ex = (wx - vx) / .22, ey = (wy - vy) / .22, e = Math.hypot(ex, ey), lim = e > 7 ? 7 / e : 1;
+      vx += ex * lim * H; vy += ey * lim * H; x += vx * H; y += vy * H; P.push([x, y]);
+      const sp = Math.hypot(vx, vy), c = A[j - 1], ga = angleDiff(sp > 1 ? Math.atan2(vy, vx) : Math.atan2(dir[1], dir[0]), c); A.push(c + Math.max(-6, Math.min(6, ga * 7)) * H * soft(t / .3));
+    }
+    const pos = u => { const k = Math.max(0, Math.min(N - 1e-6, u / H)), a = Math.floor(k), f = k - a; return [P[a][0] + (P[a + 1][0] - P[a][0]) * f, P[a][1] + (P[a + 1][1] - P[a][1]) * f]; };
+    // הכדור: נשאר ליד הרגל בסיבוב, ואז נגיעה קדימה כל שני צעדים
+    const back = [b0[0] - p0[0], b0[1] - p0[1]];
+    const ball = u => {
+      const p = pos(u), q = pos(u + .04), sp = Math.hypot(q[0] - p[0], q[1] - p[1]) / .04, k = Math.max(0, Math.min(N - 1e-6, u / H)), a = A[Math.floor(k)] + (A[Math.floor(k) + 1] - A[Math.floor(k)]) * (k % 1);
+      const beat = ((u - .5) / .62 % 1 + 1) % 1, push = u > .5 ? Math.sin(beat * Math.PI) * Math.min(1, (u - .5) / .4) * Math.max(0, sp - 1) * .15 : 0, g = .5 + push, w = 1 - soft(u / .3);
+      return [(p[0] + Math.cos(a) * g * (1 - w) + back[0] * w) / W, (p[1] + Math.sin(a) * g * (1 - w) + back[1] * w) / L];
+    };
+    return Object.assign(r, { id, at, rest: time(i), node: i, pos: u => { const p = pos(u); return [p[0] / W, p[1] / L]; }, ball });
+  }
+  // המסלול הכתוב, בלי לרוץ מהר יותר מבן אדם: קטע שכתוב מהר מדי נפרס על יותר זמן
+  script(id, d, s, out, isTimeout) {
+    const tr = out.tracks[id]; if (id === 'ball' || !tr || this.marking) return this.plain(id, d, s, out, isTimeout);
+    if (this.capped?.d !== d || this.capped.out !== out) this.capped = { d, out, t: {} };
+    const c = this.capped.t[id] ??= (() => {
+      if (!tr.some((n, i) => i && meters(n.slice(1), tr[i - 1].slice(1)) > (n[0] - tr[i - 1][0]) * .0078)) return 0;
+      const P = [this.plain(id, d, 0, out, isTimeout)]; let [x, y] = P[0];
+      for (let j = 1; j <= 350; j++) { const q = this.plain(id, d, j * 20, out, isTimeout), g = meters([x, y], q), k = g > .156 ? .156 / g : 1; x += (q[0] - x) * k; y += (q[1] - y) * k; P.push([x, y]); }
+      P.end = P.findIndex(p => meters(p, P[350]) < .05) * 20; return P;
+    })();
+    if (!c) return this.plain(id, d, s, out, isTimeout);
+    const k = Math.max(0, Math.min(349.999, s / 20)), a = Math.floor(k), f = k - a; return [c[a][0] + (c[a + 1][0] - c[a][0]) * f, c[a][1] + (c[a + 1][1] - c[a][1]) * f];
+  }
+  plain(id, d, s, outcome, isTimeout) {
     const tr = id === 'ball' ? this.ballTrack(d, outcome, isTimeout) : outcome.tracks[id];
+    const f = this.fetch;
+    if (f && f.id === id && f.d === d && f.out === outcome) { const p = this.live(id, d + s), k = soft((s - f.from) / (f.to - f.from)); return [p[0] + f.add[0] * k, p[1] + f.add[1] * k]; }
     if (!tr) return this.live(id, id === this.presser ? d : d + s);
     const skip = isTimeout ? (outcome.tracks[this.presser]?.[1]?.[0] || 0) : 0, own = this.runs && !outcome.abs;
     const base = own ? this.pure(id, d) : this.live(id, d);
@@ -98,7 +186,7 @@ export class Play {
   carry(id, d, s, out, isTimeout) {
     const r = this.pass(d, out, isTimeout), A = Math.max(r.A, 500), back = 1 - soft((s - r.A) / 900);
     if (r.own === id && !r.with.has(id)) { const o = s < r.A ? this.off(id, d + s) : r.shift; return [o[0] * back, o[1] * back]; }
-    const o = this.off(id, d + s), w = 1 - soft(s / A), g = r.with.has(id) ? soft(s / Math.max(1, r.A)) * back : 0;
+    const o = this.off(id, d + s), w = 1 - soft(s / (r.with.has(id) ? A : Math.max(A, 1600))), g = r.with.has(id) ? soft(s / Math.max(1, r.A)) * back : 0;
     return [o[0] * w + r.shift[0] * g, o[1] * w + r.shift[1] * g];
   }
   ballTrack(d, out, isTimeout) {
@@ -223,7 +311,7 @@ export function passOutcome(play, target, d) {
   const t = ms(arrive), tight = near.gap < 3.5, p = play.live(near.id, d);
   const tracks = { ball: [[0, ...me], [t, ...to]], [target]: abs ? [0, .25, .5, .75, 1].map(k => [ms(arrive * k), ...play.live(target, d + arrive * k * 1000)]) : [[0, ...to]] };
   if (tight) { const k = Math.max(0, 1 - 1.4 / Math.max(1.4, meters(p, to))); tracks[near.id] = [[0, ...p], [t + 300, p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k]]; }
-  return { kind: tight ? 'bad' : 'neutral', state: tight ? 'tight' : 'free', abs, durationMs: t + 700, tracks };
+  return { rec: target, kind: tight ? 'bad' : 'neutral', state: tight ? 'tight' : 'free', abs, durationMs: t + 700, tracks };
 }
 
 // אותו תרחיש בצד ההפוך, כולל הטקסטים
@@ -256,13 +344,14 @@ export function aimShot(out) {
 }
 // מה השחקנים עושים עם הכדור אחרי ההחלטה: מי עוצר, מי בועט ומי מתקל, ומתי
 export function ballEvents(play, d, out, isTimeout) {
-  const tr = play.ballTrack(d, out, isTimeout) || [], skip = isTimeout ? (out.tracks[play.presser]?.[1]?.[0] || 0) : 0, ids = [...play.home, ...play.away], ev = [];
+  const all = play.ballTrack(d, out, isTimeout) || [], held = play.keep(d, out, isTimeout), tr = held.id ? all.slice(0, held.node + 1) : all, skip = isTimeout ? (out.tracks[play.presser]?.[1]?.[0] || 0) : 0, ids = [...play.home, ...play.away], ev = [];
   const who = tr.map(([ms, x, y]) => {           // מי הכי קרוב לכדור בכל נקודה
     const near = ids.map(id => [meters(play.after(id, d, Math.max(0, ms - skip), out, isTimeout), [x, y]), id]).sort((a, b) => a[0] - b[0])[0];
     return y < .985 && near?.[0] < 2.6 ? near[1] : null;
   });
+  if (held.id) who[held.node] = held.id;
   for (let i = 1; i < tr.length; i++) {
-    const id = who[i], s = Math.max(0, tr[i][0] - skip), n = tr[i + 1], last = ev.at(-1); if (!id) continue;
+    const id = who[i], s = held.id && i === held.node ? held.at : Math.max(0, tr[i][0] - skip), n = tr[i + 1], last = ev.at(-1); if (!id) continue;
     const far = n ? meters(tr[i].slice(1), n.slice(1)) : 0;
     if (far > 9 && who[i + 1] !== id) { ev.push({ at: Math.max(0, s - 200), id, do: 'kick' }); continue; }
     if (last?.id === id) continue;               // ממשיך לרוץ עם הכדור

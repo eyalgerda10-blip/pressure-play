@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=15';
+import { angleDiff, persist } from './logic.js?v=16';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -125,6 +125,7 @@ export class Player {
   }
   still() { this.vx = this.vz = this.ax = this.az = this.legs = this.turned = this.lean = this.side = 0; this.back = false; this.kt = -1; this.aim = null; this.feet = null; this.low = .04; this.hold = 1; this.mix = 0; }
   // call = יד מורמת, cheer = שתי ידיים למעלה
+  quiet() { if (this.over) this.over.secs = Math.min(this.over.secs, this.over.t + .3); }   // מוריד את היד שביקשה כדור
   gesture(name, secs) { this.over = { name, t: 0, secs }; }
   // trap = עצירת כדור, tackle = תיקול בהחלקה, dive = זינוק של שוער לכיוון dir (פלוס או מינוס בציר x של המגרש)
   // kick = בעיטה, dir = כמה שניות ממנה כבר עברו. הרגל פוגשת את הכדור אחרי CONTACT שניות
@@ -214,7 +215,7 @@ export class Player {
     const drop = this.low + Math.sin(this.idle * 4.3) * .006 * still;
     this.turn('Bip01_Spine1', right, -drop * 2.6);
     for (const [n, k] of SIDES) {
-      this.turn(`Bip01_${n}_UpperArm`, fwd, k * (.05 + drop * 1.2) * still); this.turn(`Bip01_${n}_UpperArm`, right, -.12 * still); this.turn(`Bip01_${n}_Forearm`, right, (this.keeper ? .95 : .5 + (this.n % 4) * .1) * still);
+      this.turn(`Bip01_${n}_UpperArm`, fwd, k * ((this.keeper ? .05 : -.14) + drop * 1.2) * still); this.turn(`Bip01_${n}_UpperArm`, right, -.12 * still); this.turn(`Bip01_${n}_Forearm`, right, (this.keeper ? .95 : .5 + (this.n % 4) * .1) * still);
     }
     if (far || still < .02) { this.feet = null; return; }
     // רגליים: הירך יורדת, וכפות הרגליים נשארות על הדשא
@@ -272,7 +273,7 @@ export class Player {
     const m = this.move, e = m.e, h = new THREE.Quaternion().setFromAxisAngle(UP, -this.head);
     const right = RIGHT.clone().applyQuaternion(h), fwd = new THREE.Vector3(0, 0, -1);
     if (m.kind === 'dive') fwd.applyAxisAngle(FWD, -m.side * e * 1.42); fwd.applyQuaternion(h);
-    if (m.kind === 'trap') { this.turn('Bip01_R_Thigh', right, e * .5); this.turn('Bip01_R_Calf', right, -e * .3); this.turn('Bip01_L_UpperArm', fwd, e * .32); this.turn('Bip01_R_UpperArm', fwd, -e * .32); }
+    if (m.kind === 'trap') { this.turn('Bip01_R_Thigh', right, e * .5); this.turn('Bip01_R_Calf', right, -e * .3); this.turn('Bip01_L_UpperArm', fwd, -e * .1); this.turn('Bip01_R_UpperArm', fwd, e * .1); }
     else if (m.kind === 'tackle') { this.turn('Bip01_R_Thigh', right, e * .25); this.turn('Bip01_L_Thigh', right, e * .75); this.turn('Bip01_L_Calf', right, -e * 1.5); this.turn('Bip01_L_UpperArm', right, -e * .9); this.turn('Bip01_R_UpperArm', fwd, -e * .8); }
     else { const k = Math.min(1, e * 1.4), top = m.side > 0 ? 'L' : 'R', low = top === 'L' ? 'R' : 'L';
       this.turn('Bip01_L_UpperArm', fwd, k * 2.95); this.turn('Bip01_R_UpperArm', fwd, -k * 2.95);

@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three-lite.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, persist, loading } from './logic.js?v=15';
-import { loadPlayers, loadCrowd, Player, CONTACT } from './players.js?v=15';
-import { buildStadium, groundShadows } from './stadium.js?v=15';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, persist, loading } from './logic.js?v=16';
+import { loadPlayers, loadCrowd, Player, CONTACT } from './players.js?v=16';
+import { buildStadium, groundShadows } from './stadium.js?v=16';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -236,7 +236,7 @@ function decide(target) {
   decideAt = Math.max(t, play.T); decided = target ? choice(target) : null; s = 0; mode = 'after'; press.style.opacity = 0;
   aim(null); say('');
   if (target) game === 'mark' ? thump(420, .2, 0, .06) : setTimeout(() => hit(Math.random() < .5 ? 'kick' : 'kick2', .9, 0, .95 + Math.random() * .1), HOLD * 1000);
-  const out = decided ? decided.outcome : sc.timeoutOutcome; events = ballEvents(play, decideAt, out, !decided);
+  const out = decided ? decided.outcome : sc.timeoutOutcome; events = ballEvents(play, decideAt, out, !decided); for (const id in players) players[id].quiet();
   if (!decided && play.presser) { players[play.presser].start('tackle'); from(play.presser, 'slide', .9); }
 }
 // סימון החבר שהכי קרוב לאמצע המבט, בלי לרמוז מי התשובה
@@ -439,7 +439,7 @@ function drawAll(get, dt, flight = 0) {
 const shotSkip = out => decided ? 0 : (out.tracks[play.presser]?.[1]?.[0] || 0);
 // מסירה ארוכה עולה באוויר, ובעיטה לשער עולה עד גובה המותן
 function flight(out, ms) {
-  const tr = out.tracks.ball; if (!tr) return 0;
+  const tr = out.tracks.ball; if (!tr) return 0; const h = play.held; if (h?.id && h.out === out && ms - shotSkip(out) > h.at) return 0;
   for (let i = 1; i < tr.length; i++) if (ms <= tr[i][0]) {
     const d = meters(tr[i - 1].slice(1), tr[i].slice(1)), k = (ms - tr[i - 1][0]) / (tr[i][0] - tr[i - 1][0]);
     if (out.shot && i === tr.length - 1) return Math.max(0, k) * .95;
@@ -492,13 +492,15 @@ function step(dt, real) {
     while (events.length && s >= events[0].at) { const e = events.shift(); players[e.id].start(e.do); from(e.id, e.do === 'kick' ? 'kick' : e.do === 'tackle' ? 'slide' : 'touch', 1); }
     if (out.shot && players.gk && !players.gk.move && s + shotSkip(out) > Math.max(out.shot.from + 60, out.shot.to - 560)) { players.gk.start('dive', out.shot.dir); hit('groan', .6); }
     drawAll(get, dt, flight(out, sb + shotSkip(out)));
-    const want = bearing(get('me'), get('ball'));
-    if (meters(get('me'), get('ball')) > 1.5) yaw += angleDiff(want, yaw) * Math.min(1, dt * 7);
+    // המצלמה עוברת מהכדור לשחקן שמוביל אותו, כדי שלא תקפוץ בכל נגיעה
+    const h = play.keep(decideAt, out, !decided), bp = get('ball'), hp = h.id && s > h.at ? get(h.id) : bp, w = Math.min(1, Math.max(0, (s - h.at) / 500)), e = w * w * (3 - 2 * w), focus = [bp[0] + (hp[0] - bp[0]) * e, bp[1] + (hp[1] - bp[1]) * e];
+    const want = bearing(get('me'), focus);
+    if (meters(get('me'), focus) > 1.5) yaw += angleDiff(want, yaw) * Math.min(1, dt * 7);
     pitch += (-.04 - pitch) * dt * 4;
-    eye(get('me'), get('ball'), dt);
+    eye(get('me'), focus, dt);
     if (s > 450 && !msg.textContent) {
       say(decided ? decided.caption : txt(out.captionKey), out.kind === 'neutral' ? '' : out.kind);
-      if (out.kind === 'good') { joyTo = 1; crowdLevel(.9, .2); hit('swell', .8); play.home.forEach((id, i) => { if (i % 2) players[id].gesture('cheer', 2.2); }); } else if (out.kind === 'bad' && !out.shot) hit('groan', .45);
+      if (out.kind === 'good') { joyTo = 1; crowdLevel(.9, .2); hit('swell', .8); if (out.shot) play.home.forEach((id, i) => { if (i % 2) players[id].gesture('cheer', 2.2); }); } else if (out.kind === 'bad' && !out.shot) hit('groan', .45);
     }
     if (s > out.durationMs + 700) finish();
   } else if (mode === 'replay') {
@@ -662,7 +664,7 @@ async function load() {
   const crowd = loadCrowd(); crowd.catch(() => {});
   const [a, b] = await Promise.all([only.startsWith('p3-') ? null : file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), Promise.race([document.fonts.load('400 42px "Secular One"').catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]),
     // המהלכים שנכתבו לתלת ממד (נבנה ב-tools/build-plays.mjs). אם הקובץ לא הגיע, משחקים בששת הראשונים
-    get('./plays.json?v=15').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
+    get('./plays.json?v=16').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
       p?.plays.forEach(x => { files[x.id] = Promise.resolve(x); if (!PASSES.includes(x.id)) PASSES.push(x.id); });
       return Promise.all([a || file(PASSES.includes(only) ? only : 'cb-01'), { ...b, ...p?.text.he }]);
     });
