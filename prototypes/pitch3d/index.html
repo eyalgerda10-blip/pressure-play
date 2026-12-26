@@ -43,6 +43,35 @@ addEventListener("error", function(e){
   if (s || e.message) document.getElementById("retry") && loadFailed(s ? 'החיבור נקטע באמצע הטעינה. תלחץ "לנסות שוב".' : 'משהו נתקע בדפדפן. תלחץ "לנסות שוב".', m);
 }, true);
 </script>
+<!-- כל הקבצים יוצאים לדרך ביחד, במקום לחכות אחד לשני. הכתובות חייבות להיות זהות לאלה שבקוד -->
+<link rel="modulepreload" href="lib/three-lite.min.js">
+<link rel="modulepreload" href="logic.js?v=15">
+<link rel="modulepreload" href="players.js?v=15">
+<link rel="modulepreload" href="stadium.js?v=15">
+<link rel="preload" as="fetch" crossorigin href="assets/p1-s.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/p2-s.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/heads-s.glb">
+<link rel="preload" as="fetch" crossorigin href="plays.json?v=15">
+<link rel="preload" as="fetch" crossorigin href="../../content/i18n/he.json">
+<link rel="preload" as="image" crossorigin href="assets/p1_body.webp">
+<link rel="preload" as="image" crossorigin href="assets/p1_mask.webp">
+<link rel="preload" as="image" crossorigin href="assets/p1_normal.webp">
+<link rel="preload" as="image" crossorigin href="assets/p1_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/p2_body.webp">
+<link rel="preload" as="image" crossorigin href="assets/p2_mask.webp">
+<link rel="preload" as="image" crossorigin href="assets/p2_normal.webp">
+<link rel="preload" as="image" crossorigin href="assets/p2_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/p2_hair.webp">
+<link rel="preload" as="image" crossorigin href="assets/crowd.webp">
+<link rel="preload" as="image" crossorigin href="assets/h12_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h16_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h20_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h04_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h07_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h10_head.webp">
+<link rel="preload" as="image" crossorigin href="assets/h04_hair.webp">
+<link rel="preload" as="image" crossorigin href="assets/h07_hair.webp">
+<link rel="preload" as="image" crossorigin href="assets/h10_hair.webp">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
@@ -154,6 +183,6 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   </section>
   <button id="menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
-<script type="module" src="main.js?v=13"></script>
+<script type="module" src="main.js?v=15"></script>
 </body>
 </html>
