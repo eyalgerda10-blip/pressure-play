@@ -342,8 +342,6 @@ body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px 
 .field-card{margin-top:14px;border:2px solid var(--marker);border-radius:4px;background:var(--board-2);padding:14px 16px}
 .field-card .k{font-size:13px;font-weight:700;color:var(--marker)}
 .field-card .v{font-family:"Secular One",sans-serif;font-size:21px;line-height:1.3;margin:2px 0 4px}
-.field-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.field-ans button{min-height:48px;border:var(--dash);border-radius:4px;background:var(--board-dark);font-size:16px;font-weight:700;padding:4px}
 
 .big-stat{font-family:"Secular One",sans-serif;font-size:64px;line-height:1;color:var(--marker);margin:18px 0 4px;font-variant-numeric:tabular-nums}
 .cmp{display:flex;gap:10px;margin-top:14px}
@@ -485,7 +483,6 @@ a.secondary{color:inherit;text-decoration:none}
         <span id="badgeNum">0</span>
       </div>
     </div>
-    <div class="field-card" id="hField" hidden style="margin-bottom:14px"></div>
     <div class="daily">
       <div class="daily-in">
         <div>
@@ -516,7 +513,6 @@ a.secondary{color:inherit;text-decoration:none}
       <button class="mode" id="mTest"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6"/></svg></span><span><b id="mTestT"></b><span class="sub" id="mTestS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mPos"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span><b id="mPosT"></b><span class="sub" id="mPosS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="mScan"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b id="mScanT"></b><span class="sub" id="mScanS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="mode" id="mRisk"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3-7 9-11 15-12"/><path d="M15 4l4 2-2 4"/><circle cx="12" cy="11" r="2.2" fill="#FFD23F"/></svg></span><span><b id="mRiskT"></b><span class="sub" id="mRiskS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="mode" id="m3d"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20L8 9h8l6 11z"/><path d="M5 14.5h14"/><circle cx="12" cy="4.5" r="1.8" fill="#FFD23F"/></svg></span><span><b id="m3dT"></b><span class="sub" id="m3dS"></span></span><svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div class="two">
@@ -661,7 +657,6 @@ a.secondary{color:inherit;text-decoration:none}
       <div class="lvl-pick" id="lvlPick" role="group"></div>
       <div class="lvl-note" id="lvlNote"></div>
     </div>
-    <div class="timer" id="qTimer" hidden><i id="qTimerBar"></i></div>
     <div class="secs" id="scanSetup" hidden>
       <div class="k" data-t="q.scan.setupK"></div>
       <div class="val"><span class="n"></span> <small data-t="sec.unit"></small></div>
@@ -1060,7 +1055,6 @@ function renderHome(){
   el("playedL").textContent = t("home.played");
   el("coachK").textContent = t("coach.k");
   el("coachText").textContent = coachLine();
-  renderHomeField();
   renderModes();
   renderUseCard();
 }
@@ -1132,11 +1126,11 @@ function coachLine(){
   return t("home.coachHello");
 }
 
-// ---------- משימה למגרש: אחת אחרי האימון היומי, ולמחרת שואלים עליה ----------
+// ---------- משימה למגרש: אחת בסוף האימון היומי, חדשה בכל יום ----------
 var FIELD = ["scan","oneTouch","pressLeaves","farSide","center","space","support","danger","cover","steer","noTurn","first"];
 function assignField(){
   var cur = store.get("field", null);
-  if (cur && (!cur.done || cur.day === today())) return cur;      // משימה פתוחה נשארת עד שעונים עליה
+  if (cur && cur.day === today()) return cur;
   var log = store.get("fieldLog", []), recent = log.slice(-3).map(function(x){ return x.key; });
   var missed = [];
   (session ? session.results : []).forEach(function(r){
@@ -1144,9 +1138,12 @@ function assignField(){
     if (r.follow && !r.follow.ok) missed.push(r.follow.principle);
   });
   function fresh(k){ return FIELD.indexOf(k) >= 0 && recent.indexOf(k) < 0; }
-  var key = missed.filter(fresh)[0] || FIELD.filter(fresh)[0];
-  cur = {key:key, day:today(), done:false};
+  // בלי טעות שמתאימה: המשימה שעבר הכי הרבה זמן מאז שהופיעה
+  var keys = log.map(function(x){ return x.key; });
+  var key = missed.filter(fresh)[0] || FIELD.slice().sort(function(a, b){ return keys.lastIndexOf(a) - keys.lastIndexOf(b); })[0];
+  cur = {key:key, day:today()};
   store.set("field", cur);
+  log.push(cur); store.set("fieldLog", log);
   return cur;
 }
 function fieldCard(box, cur, sub){
@@ -1155,31 +1152,6 @@ function fieldCard(box, cur, sub){
   box.appendChild(h("div", "v", t("field." + cur.key)));
   var m = h("div", "muted", sub); m.setAttribute("aria-live", "polite"); box.appendChild(m);
   return m;
-}
-function renderHomeField(){
-  var box = el("hField"), cur = store.get("field", null);
-  if (!cur || cur.done){ box.hidden = true; return; }
-  if (cur.day === today()){ fieldCard(box, cur, t("fd.when")); return; }
-  var m = fieldCard(box, cur, t("fd.ask")), row = h("div", "field-ans");
-  [["yes","fd.yes"],["some","fd.some"],["none","fd.none"]].forEach(function(a){
-    var b = h("button", "", t(a[1]));
-    b.addEventListener("click", function(){
-      var log = store.get("fieldLog", []), text;
-      if (a[0] !== "none") log.push({key:cur.key, ans:a[0], day:today()});
-      store.set("fieldLog", log);
-      if (a[0] === "yes"){
-        var n = log.filter(function(x){ return x.ans === "yes"; }).length;
-        text = n === 1 ? t("fd.rFirst") : t("fd.rYes", {n:n});
-        store.set("field", {key:cur.key, day:cur.day, done:true});
-      } else {
-        text = t(a[0] === "some" ? "fd.rSome" : "fd.rNone");
-        store.set("field", {key:cur.key, day:today(), done:false});
-      }
-      row.remove(); m.textContent = text;
-    });
-    row.appendChild(b);
-  });
-  box.appendChild(row);
 }
 
 el("dailyBtn").addEventListener("click", function(){
@@ -1261,7 +1233,7 @@ function markShown(kind, id){
 // מחזיר לכל מצב מקום בתור: קודם מה שלא היה במוד, ובתוך זה מה שלא היה לאחרונה במוד אחר
 function shownRank(kind){
   var m = shownAll(), mine = m[shownKey(kind)] || {}, any = {};
-  Object.keys(m).forEach(function(k){ if (k !== "riskOpt") Object.keys(m[k]).forEach(function(id){ any[id] = Math.max(any[id] || 0, m[k][id]); }); });
+  Object.keys(m).forEach(function(k){ if (k !== "riskOpt" && k !== "risk") Object.keys(m[k]).forEach(function(id){ any[id] = Math.max(any[id] || 0, m[k][id]); }); });
   var recent = Object.keys(any).sort(function(a, b){ return any[b] - any[a]; }).slice(0, SHOWN_RECENT);
   return function(id){ return {seen:!!mine[id], recent:recent.indexOf(id) >= 0, at:mine[id] || 0}; };
 }
@@ -1673,12 +1645,12 @@ function rvLayout(){
 function rvPlay(){
   var RV_HOLD = 1800, RV_END = 2200;
   if (rv.raf) cancelAnimationFrame(rv.raf);
-  var out = optionById(rv.pick).outcome, t0 = performance.now(), a = sc.freezeAtMs + 500, b = a + RV_HOLD, c = b + out.durationMs + RV_END;
+  var out = optionById(rv.pick).outcome, t0 = performance.now(), a = runPace().ms + 500, b = a + RV_HOLD, len = outPace(out).ms, c = b + len + RV_END;
   function tick(now){
     if (!rv) return;
     var d = (now - t0) % c;
     S = d < 500 ? {phase:"preview"} : d < a ? {phase:"run", t0:now - (d - 500)} : d < b ? {phase:"decide"} :
-        {phase:d < b + out.durationMs ? "outcome" : "after", oStart:now - (d - b), out:out, choice:rv.pick};
+        {phase:d < b + len ? "outcome" : "after", oStart:now - (d - b), out:out, choice:rv.pick};
     render(now);
     rv.raf = requestAnimationFrame(tick);
   }
@@ -1792,8 +1764,8 @@ function renderModes(){
   var rec = records();
   el("modesH").textContent = t("modes.h");
   el("m3dT").textContent = t("m3d.title"); el("m3dS").textContent = t("m3d.sub");
-  ["pos", "scan", "risk"].forEach(function(k){
-    var id = {pos:"Pos", scan:"Scan", risk:"Risk"}[k];
+  ["pos", "scan"].forEach(function(k){
+    var id = {pos:"Pos", scan:"Scan"}[k];
     el("m" + id + "T").textContent = t("q." + k + ".title");
     el("m" + id + "S").textContent = rec[k] ? t("q.best", {n:rec[k], total:Q_ROUNDS}) : t("q." + k + ".sub");
   });
@@ -1857,9 +1829,9 @@ function makeVariant(d, on){
 // ---------- רמות קושי למצבי הלוח ----------
 var LEVELS = ["easy", "mid", "hard"];
 var LV = {
-  easy:{diff:1, tolPos:1.5, tolScan:1.7, riskMs:0},
-  mid: {diff:2, tolPos:1.0, tolScan:1.3, riskMs:8000},
-  hard:{diff:3, tolPos:0.75, tolScan:1.0, riskMs:5000}
+  easy:{diff:1, tolPos:1.5, tolScan:1.7},
+  mid: {diff:2, tolPos:1.0, tolScan:1.3},
+  hard:{diff:3, tolPos:0.75, tolScan:1.0}
 };
 function modeLevel(mode){ var l = (settings.lvl || {})[mode]; return LV[l] ? l : "mid"; }
 
@@ -2083,30 +2055,10 @@ function qItems(mode){
       var ideal = trackEnd(mt);
       // מצבים שבהם הכדור אצלך לא מתאימים: מזיזים אותך, והכדור היה נשאר לבד
       if (meters(ideal, freezeOf(d, "me")) >= 3 && meters(freezeOf(d, "me"), freezeOf(d, "ball")) >= 3) items.push({d:d, ideal:ideal});
-    } else if (mode === "risk"){
-      if (d.type !== "decision") return;
-      d.options.forEach(function(o){
-        var thief = Object.keys(o.outcome.tracks).filter(function(k){ return entTeam(d, k) === "away"; })[0];
-        // שחקנים שנוספו כדי להשלים ל־11 (מזהה שמתחיל ב־x) רק זזים עם המשחק, ואם הראשון הוא כזה, אף אחד לא מנצל את הטעות
-        if (thief && thief.charAt(0) === "x") thief = null;
-        if (o.outcome.kind === "good") items.push({d:d, optId:o.id, thief:null});
-        else if (thief) items.push({d:d, optId:o.id, thief:thief});
-      });
     }
   });
   items = byShown(items.filter(function(i){ return qSuits(i.d); }), mode, function(i){ return i.d.id; }, function(i){ return qFit(i.d); }).map(function(o){ return o.x; });
-  if (mode === "pos") return shuffle(items.slice(0, Q_ROUNDS));
-  // "מה יקרה עכשיו?": 2–3 "עובר", השאר "מנצלים". כל מצב פעם אחת בסיבוב, וכשהוא חוזר, קודם בחירה שעוד לא הוצגה
-  var opts = shownAll().riskOpt || {}, left = {good:Math.random() < 0.5 ? 2 : 3}, out = [], done = {};
-  left.bad = Q_ROUNDS - left.good;
-  items.forEach(function(i){
-    if (out.length >= Q_ROUNDS || done[i.d.id]) return;
-    var can = items.filter(function(o){ return o.d === i.d && left[o.thief ? "bad" : "good"] > 0; });
-    if (!can.length) return;
-    can = shuffle(can).sort(function(a, b){ return (opts[a.d.id + ":" + a.optId] || 0) - (opts[b.d.id + ":" + b.optId] || 0); });
-    done[i.d.id] = 1; left[can[0].thief ? "bad" : "good"]--; out.push(can[0]);
-  });
-  return shuffle(out);
+  return shuffle(items.slice(0, Q_ROUNDS));
 }
 
 // "צילום מגרש": רק חבר אחד פנוי. לכל חבר אחר נצמד יריב שלא קשור ללחץ על הכדור. רק במשחק הזה, המצב עצמו לא משתנה
@@ -2171,7 +2123,7 @@ function scanLevel(v){ return v <= 1 ? t("q.scan.lvl.pro") : v <= 2 ? t("q.scan.
 function qSetup(){
   el("qOpts").hidden = true;
   Q.state = "setup";
-  el("qChips").innerHTML = ""; el("qGrade").hidden = true; el("qWhy").hidden = true; el("qCount").hidden = true; el("qTimer").hidden = true;
+  el("qChips").innerHTML = ""; el("qGrade").hidden = true; el("qWhy").hidden = true; el("qCount").hidden = true;
   el("qPrompt").textContent = t("q." + Q.mode + ".setupX");
   el("qCard").hidden = true;
   // רמה
@@ -2228,16 +2180,15 @@ function posStart(ideal){
 
 function qNext(){
   cancelAnimationFrame(qRaf); qRaf = 0;
-  el("scanSetup").hidden = true; el("levelSetup").hidden = true; el("qTimer").hidden = true; el("qCard").hidden = false;
+  el("scanSetup").hidden = true; el("levelSetup").hidden = true; el("qCard").hidden = false;
   Q.i++;
   if (Q.i >= Q.items.length){ qEnd(); return; }
   var it = Q.items[Q.i]; el("qOpts").hidden = true; el("qGrade").classList.remove("low");
   if (Q.mode === "scan") Q.ask = scanFind(it); else { sc = makeVariant(it.d, true); }
-  markShown(Q.mode, sc.id); if (it.optId) markShown("riskOpt", sc.id + ":" + it.optId);
+  markShown(Q.mode, sc.id);
   // מה הנכון בגרסה הזו של המצב
   var cOpt = corOpt(sc);
-  Q.cur = {ideal:cOpt.outcome.tracks.me ? trackEnd(cOpt.outcome.tracks.me) : null, target:it.target, thief:it.thief,
-           opt:it.optId ? sc.options.filter(function(o){ return o.id === it.optId; })[0] : null};
+  Q.cur = {ideal:cOpt.outcome.tracks.me ? trackEnd(cOpt.outcome.tracks.me) : null, target:it.target};
   el("qPitch").style.touchAction = Q.mode === "pos" ? "none" : "";   // גרירת השחקן לא גוללת את הדף
   if (Q.mode !== "scan") qView();
   Q.state = "ask"; Q.guess = null;
@@ -2268,24 +2219,6 @@ function qNext(){
       el("qCount").hidden = true;
       scanAsk();
     })(shownAt);
-  } else if (Q.mode === "risk"){
-    el("qPrompt").textContent = t("q.risk.ask", {x:tS(Q.cur.opt.labelKey)});
-    main.textContent = t("q.risk.passes");
-    alt.hidden = true;
-    S.qDraw = function(){ if (Q.state === "ask") arrow(freezePos("me"), targetPos(Q.cur.opt), "#FFD23F"); };
-    var limit = LV[Q.level].riskMs;
-    if (limit){
-      el("qTimer").hidden = false;
-      var t0 = performance.now();
-      (function tick(now){
-        if (!Q || Q.state !== "ask") return;
-        var left = limit - (now - t0);
-        el("qTimerBar").style.width = Math.max(0, left / limit * 100) + "%";
-        el("qTimer").classList.toggle("low", left < limit * 0.3);
-        if (left <= 0){ qRiskAnswer("__timeout"); return; }
-        qRaf = requestAnimationFrame(tick);
-      })(t0);
-    }
   }
   render(performance.now());
 }
@@ -2303,14 +2236,6 @@ function qPointer(ev, type){
     if (type === "up" || type === "cancel") Q.drag = false;
   } else if (Q.mode === "scan" && Q.state === "guess" && !Q.ask.opts && type === "down"){
     qReveal(pt);
-  } else if (Q.mode === "risk" && Q.state === "ask" && type === "down"){
-    var best = null, bestD = R0 * 3;
-    sc.entities.forEach(function(e){
-      if (e.id === "me" || e.id === "ball") return;
-      var p = freezePos(e.id), d = Math.hypot(X(p.x) - (ev.clientX - r.left), Y(p.y) - (ev.clientY - r.top));
-      if (d < bestD){ bestD = d; best = e.id; }
-    });
-    if (best) qRiskAnswer(best);
   }
 }
 
@@ -2344,22 +2269,6 @@ function qReveal(pt){
   showGrade(other ? t("q.scan.other") : t("q.grade." + g.k, {m:Math.round(m)}), g.hit && !other); scanGradeSide(a);
   qDone(g.hit && !other, a.why || t("q.scan.w." + a.key));
 }
-function qRiskAnswer(ans){
-  var cur = Q.cur, ok = cur.thief ? ans === cur.thief : ans === "pass";
-  Q.state = "anim"; S.qDraw = null;
-  cancelAnimationFrame(qRaf); qRaf = 0; el("qTimer").hidden = true;
-  el("qMain").hidden = true;
-  S.phase = "outcome"; S.out = cur.opt.outcome; S.oStart = performance.now();
-  showGrade(tS(cur.opt.outcome.captionKey), cur.opt.outcome.kind === "good");
-  (function f(now){
-    render(now);
-    if (now - S.oStart < S.out.durationMs + 150){ qRaf = requestAnimationFrame(f); return; }
-    S.phase = "after"; render(now);
-    var verdict = ans === "__timeout" ? t("q.risk.timeout") : ok ? t("q.risk.right") : cur.thief ? t("q.risk.wrongThief") : t("q.risk.wrongPass");
-    showGrade(verdict, ok);
-    qDone(ok, tS(cur.opt.explainKey));
-  })(S.oStart);
-}
 
 function blip(){
   try { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; var a = new AC(), o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime;
@@ -2383,7 +2292,6 @@ el("qMain").addEventListener("click", function(){
   if (Q.state === "setup"){ Q.items = qItems(Q.mode); Q.used = []; Q.level = modeLevel(Q.mode); qNext(); return; }
   if (Q.state === "done"){ qNext(); return; }
   if (Q.mode === "pos" && Q.state === "ask") qConfirmPos();
-  else if (Q.mode === "risk" && Q.state === "ask") qRiskAnswer("pass");
 });
 el("qClose").addEventListener("click", function(){ qExit(); nav("home"); });
 (function(){
@@ -2395,7 +2303,6 @@ el("qClose").addEventListener("click", function(){ qExit(); nav("home"); });
 })();
 el("mPos").addEventListener("click", function(){ startQ("pos"); });
 el("mScan").addEventListener("click", function(){ startQ("scan"); });
-el("mRisk").addEventListener("click", function(){ startQ("risk"); });
 
 // ---------- כל התרחישים (נטען פעם אחת למצבי הלוח) ----------
 var pool = null;
@@ -3186,7 +3093,7 @@ function renderSummary(){
   cmp.appendChild(tile(prev == null ? "–" : prev.toFixed(1), t("su.prev")));
   cmp.appendChild(tile(ok + "/" + r.length, t("su.ok")));
   var fd = store.get("field", null);
-  if (fd && !fd.done) fieldCard(el("suField"), fd, t(fd.day === today() ? "fd.when" : "fd.same")); else el("suField").hidden = true;
+  if (fd && fd.day === today()) fieldCard(el("suField"), fd, t("fd.when")); else el("suField").hidden = true;
   var why = session && session.plan ? session.plan.why : {}, bad = r.filter(function(x){ return !x.ok; }).length;
   var shut = r.filter(function(x){ return x.ok && why[x.id] === "debt"; }).length;
   el("suDebt").hidden = !bad && !shut;
@@ -3406,13 +3313,43 @@ function stopLoop(){ if (raf){ cancelAnimationFrame(raf); raf = 0; } }
 function entity(id){ for (var i = 0; i < sc.entities.length; i++) if (sc.entities[i].id === id) return sc.entities[i]; return null; }
 function freezePos(id){ var e = entity(id); return e ? at(e.track, sc.freezeAtMs, id === "ball") : {x:0.5, y:0.5}; }
 
+// ---------- מהירות הכדור ----------
+// מסירה עד 24 מטר לשנייה, בעיטה לשער עד 32. בקטע מהיר יותר הזמן של כל השחקנים נמתח יחד עם הכדור, כדי שמי שמגיע ראשון יישאר ראשון.
+var PASS_MAX = 24, SHOT_MAX = 32, paces = new WeakMap();
+function pace(ball, end){
+  if (!ball) return {ms:end, at:function(t){ return t; }};
+  var c = paces.get(ball);
+  if (c && c.end === end) return c;
+  var ks = [[0, 0]], extra = 0;   // [זמן בקובץ, זמן על המסך]
+  for (var i = 1; i < ball.length && ball[i-1][0] < end; i++){
+    var a = ball[i-1], b = ball[i], ms = b[0] - a[0];
+    var shot = (b[2] <= 0.025 || b[2] >= 0.975) && Math.abs(b[1] - 0.5) < 0.16;
+    var need = meters({x:a[1], y:a[2]}, {x:b[1], y:b[2]}) / (shot ? SHOT_MAX : PASS_MAX) * 1000;
+    ks.push([a[0], a[0] + extra]);
+    extra += Math.max(0, need - ms);
+    ks.push([b[0], b[0] + extra]);
+  }
+  function map(v, from, to){
+    for (var i = 1; i < ks.length; i++) if (v <= ks[i][from]){
+      var d = ks[i][from] - ks[i-1][from];
+      return d ? ks[i-1][to] + (v - ks[i-1][from]) / d * (ks[i][to] - ks[i-1][to]) : ks[i][to];
+    }
+    var l = ks[ks.length-1]; return v - l[from] + l[to];
+  }
+  c = {end:end, ms:Math.round(map(end, 0, 1)), at:function(t){ return map(t, 1, 0); }};
+  paces.set(ball, c);
+  return c;
+}
+function runPace(){ var b = entity("ball"); return pace(b && b.track, sc.freezeAtMs); }
+function outPace(o){ return pace(o.tracks && o.tracks.ball, o.durationMs); }
+
 function posOf(id, now){
   if (id === "me" && S.meAt) return S.meAt;
   var e = entity(id);
   if (S.phase === "countdown" || S.phase === "preview") return at(e.track, 0, id === "ball");
-  if (S.phase === "run") return at(e.track, Math.min(sc.freezeAtMs, now - S.t0), id === "ball");
+  if (S.phase === "run") return at(e.track, Math.min(sc.freezeAtMs, runPace().at(now - S.t0)), id === "ball");
   if ((S.phase === "outcome" || S.phase === "after") && S.out && S.out.tracks && S.out.tracks[id]){
-    var tt = S.phase === "after" ? S.out.durationMs : now - S.oStart;
+    var tt = S.phase === "after" ? S.out.durationMs : Math.min(S.out.durationMs, outPace(S.out).at(now - S.oStart));
     return at(S.out.tracks[id], tt, id === "ball");
   }
   return freezePos(id);
@@ -3453,7 +3390,7 @@ function loop(now){
     if (n <= 0){ el("count").hidden = true; S.phase = "run"; S.t0 = now; }
     else el("count").textContent = n;
   }
-  if (S.phase === "run" && now - S.t0 >= sc.freezeAtMs){
+  if (S.phase === "run" && now - S.t0 >= runPace().ms){
     S.phase = "decide"; S.dStart = now;
     el("timer").classList.remove("concealed");
     el(sc.type === "marking" ? "prompt" : "options").classList.remove("concealed");
@@ -3465,7 +3402,7 @@ function loop(now){
     el("timer").classList.toggle("low", frac < 0.3);
     if (left <= 0) choose(null, now);
   }
-  if (S.phase === "outcome" && now - S.oStart >= S.out.durationMs + 700){
+  if (S.phase === "outcome" && now - S.oStart >= outPace(S.out).ms + 700){
     S.phase = "after";
     if (session && timed(session.kind)) next();
     else if (!S.solution) openSheet(); else el("sheetWrap").hidden = false;
@@ -3502,6 +3439,7 @@ function setup(data){
 
 function buildOptions(){
   var box = el("options"); box.innerHTML = ""; box.classList.remove("done");
+  if (!S.follow) box.style.minHeight = "";
   el("prompt").textContent = t("ui.markPrompt"); el("scanBtn").disabled = false;
   if (sc.type !== "decision") return;
   shuffle(sc.options.slice()).forEach(function(o){
@@ -3514,6 +3452,26 @@ function buildOptions(){
 
 // תשובה אחת בשתי שורות ושלוש בשורה אחת בולטת ומסגירה. אם אחת נשברת, שוברים את כולן בערך באמצע.
 function evenOptions(){
+  evenLines();
+  holdOptions();
+}
+// במצב עם החלטה שנייה שומרים מראש מקום לתשובות הגבוהות מבין השתיים, כדי שהמגרש לא יזוז ברגע הבחירה
+function holdOptions(){
+  var box = el("options"), f = sc && sc.followUp;
+  if (!f || S.follow || S.phase === "outcome" || S.phase === "after" || box.hidden) return;
+  box.style.minHeight = "";
+  var bs = Array.prototype.slice.call(box.querySelectorAll("button")), mine = bs.map(function(b){ return b.textContent; }), h1 = box.offsetHeight;
+  if (f.options.length !== bs.length) return;
+  bs.forEach(function(b, i){ b.textContent = tS(f.options[i].labelKey); });
+  evenLines();
+  // הסדר של התשובות מתערבב, לכן השורה הגבוהה ביותר קובעת לכולן
+  var rows = Math.ceil(bs.length / getComputedStyle(box).gridTemplateColumns.split(" ").length);
+  var top = Math.max.apply(null, bs.map(function(b){ return b.offsetHeight; }));
+  var h2 = rows * top + (rows - 1) * parseFloat(getComputedStyle(box).rowGap || 0);
+  bs.forEach(function(b, i){ b.textContent = mine[i]; });
+  box.style.minHeight = Math.max(h1, h2) + "px";
+}
+function evenLines(){
   var bs = Array.prototype.slice.call(el("options").querySelectorAll("button"));
   function lines(b){
     var g = document.createRange(), tops = {}; g.selectNodeContents(b);
