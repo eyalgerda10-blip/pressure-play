@@ -1,6 +1,6 @@
 import * as THREE from './lib/three-lite.min.js';
-import { W, L } from './logic.js?v=17';
-import { CROWD_COLS } from './players.js?v=17';
+import { W, L } from './logic.js?v=18';
+import { CROWD_COLS } from './players.js?v=18';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -107,16 +107,24 @@ export function groundShadows(scene, max = 26) {
   return { mesh: m, set(list) { let n = 0; for (const p of list) if (n < max * 3) at.setXYZW(n++, p[0], p[1], p[2], p[3] || 0); geo.instanceCount = n; at.needsUpdate = true; } };
 }
 
+// הרשת מתנפחת איפה שהכדור פוגע
+let bulge = null;
+function shake(x, y) { if (bulge) { bulge.t = 0; bulge.x = -x; bulge.y = y - 1.25; } }
+function ripple(now) {
+  if (!bulge || bulge.t === null) return; const dt = Math.min(.1, now - (bulge.last ?? now)); bulge.last = now; bulge.t += dt; const e = bulge.t > 1.6 ? 0 : Math.exp(-bulge.t * 2.6) * (.75 + .25 * Math.cos(bulge.t * 17)) * Math.min(1, bulge.t / .05), a = bulge.geo.attributes.position;
+  for (let i = 0; i < a.count; i++) { const d = (a.getX(i) - bulge.x) ** 2 + (a.getY(i) - bulge.y) ** 2; a.setZ(i, .55 * e * Math.exp(-d / .9)); }
+  a.needsUpdate = true; if (!e) { bulge.t = null; bulge.last = undefined; }
+}
 function goals(scene) {
   const white = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 });
-  const net = (w, h) => { const t = new THREE.CanvasTexture(canvas(64, 64, g => { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.strokeRect(0, 0, 64, 64); })); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / .16, h / .16); t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0xcfd6dc })); };
+  const net = (w, h, a = 1, b = 1) => { const t = new THREE.CanvasTexture(canvas(64, 64, g => { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.strokeRect(0, 0, 64, 64); })); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / .16, h / .16); t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h, a, b), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0xcfd6dc })); };
   for (const s of [-1, 1]) {
     const g = new THREE.Group(), D = 2;
     const bar = (a, b, r = .06) => { const v = new THREE.Vector3().subVectors(b, a), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 10), white); c.position.copy(a).addScaledVector(v, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); c.castShadow = r > .05; g.add(c); };
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     bar(V(-3.72, 0, 0), V(-3.72, 2.5, 0)); bar(V(3.72, 0, 0), V(3.72, 2.5, 0)); bar(V(-3.78, 2.5, 0), V(3.78, 2.5, 0));
     for (const x of [-3.72, 3.72]) { bar(V(x, 2.5, 0), V(x, 2.5, D), .025); bar(V(x, 0, D), V(x, 2.5, D), .03); const n = net(D, 2.5); n.position.set(x, 1.25, D / 2); n.rotation.y = Math.PI / 2; g.add(n); }
-    const back = net(7.44, 2.5); back.position.set(0, 1.25, D); const top = net(7.44, D); top.position.set(0, 2.5, D / 2); top.rotation.x = Math.PI / 2; g.add(back, top);
+    const back = net(7.44, 2.5, s < 0 ? 30 : 1, s < 0 ? 10 : 1); if (s < 0) bulge = { geo: back.geometry, t: null }; back.position.set(0, 1.25, D); const top = net(7.44, D); top.position.set(0, 2.5, D / 2); top.rotation.x = Math.PI / 2; g.add(back, top);
     g.position.z = s * L / 2; if (s < 0) g.rotation.y = Math.PI; scene.add(g);
   }
   const flag = new THREE.MeshLambertMaterial({ color: 0xffd23f, side: THREE.DoubleSide });
@@ -195,5 +203,5 @@ export function buildStadium(scene, renderer, crowdTex) {
     flat = level > 2;
     scene.traverse(o => { for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData.blades]) if (t && (t.anisotropy > 1 || t.userData.sharp)) { t.userData.sharp ??= t.anisotropy; t.anisotropy = flat ? 1 : t.userData.sharp; t.needsUpdate = true; } });
   };
-  return { plain, count: geo.instanceCount, update(t, joy) { mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
+  return { plain, count: geo.instanceCount, net: shake, update(t, joy) { ripple(t); mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
 }
