@@ -1,6 +1,6 @@
 import * as THREE from './lib/three-lite.min.js';
-import { W, L } from './logic.js?v=16';
-import { CROWD_COLS } from './players.js?v=16';
+import { W, L } from './logic.js?v=17';
+import { CROWD_COLS } from './players.js?v=17';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -63,7 +63,7 @@ const GRASS = `
   float stripe = lean*(.12 + .045*toCam.z);
   float blade = mix(.5, g1, near);
   float shade = (.6 + blade*.62 + (g2 - .45)*.5 + (g3 - .5)*.12)*(1. + stripe)*(.93 + (n2.r*.55 + n1.r*.45)*.2);
-  vec3 grass = mix(vec3(.052,.112,.022), vec3(.082,.128,.026), clamp(n2.g*.55 + n3.g*.3 + (blade - .5)*.5, 0., 1.))*shade;
+  vec3 grass = mix(vec3(.04,.092,.02), vec3(.068,.115,.027), clamp(n2.g*.55 + n3.g*.3 + (blade - .5)*.5, 0., 1.))*shade;
   // שחיקה ליד השערים, בנקודות הפנדל ובאמצע
   float worn = max(max(exp(-dot(vec2(q.x*.24, max(0., e - .6)*.42), vec2(q.x*.24, max(0., e - .6)*.42))), exp(-pow(length(vec2(q.x, e - 11.))*.9, 2.))*.8), exp(-dot(vP, vP)*.12)*.55);
   worn *= smoothstep(.3, .8, n3.b*.6 + g2*.75);
@@ -94,15 +94,17 @@ function pitch(scene) {
 }
 // מגע עם הדשא: כתם רך מתחת לכל שחקן, וצללים חלשים מעוד שלושה עמודי תאורה. הכול בציור אחד
 export function groundShadows(scene, max = 26) {
-  const geo = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); at.setUsage(THREE.DynamicDrawUsage);
+  const geo = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(max * 12), 4); at.setUsage(THREE.DynamicDrawUsage);
   geo.setIndex([0, 1, 2, 2, 1, 3]); geo.setAttribute('position', new THREE.Float32BufferAttribute([-2.4, 0, 2.4, 2.4, 0, 2.4, -2.4, 0, -2.4, 2.4, 0, -2.4], 3)); geo.setAttribute('aAt', at); geo.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
-    vertexShader: 'attribute vec3 aAt; varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*viewMatrix*vec4(position.x*aAt.z + aAt.x, .018, position.z*aAt.z + aAt.y, 1.); }',
-    fragmentShader: `varying vec2 vQ;
+    vertexShader: 'attribute vec4 aAt; varying vec2 vQ; varying float vF; void main(){ vQ = position.xz; vF = aAt.w; gl_Position = projectionMatrix*viewMatrix*vec4(position.x*aAt.z + aAt.x, .018, position.z*aAt.z + aAt.y, 1.); }',
+    fragmentShader: `varying vec2 vQ; varying float vF;
       float leg(vec2 d){ float t = dot(vQ, d), k = clamp(t/2.2, 0., 1.), w = .15 + .17*k, a = dot(vQ, vec2(-d.y, d.x))/w; return exp(-a*a)*smoothstep(-.12, .1, t)*(1. - smoothstep(.55, 1., k))*(1. - .5*k); }
-      void main(){ float a = .5*exp(-dot(vQ, vQ)*7.) + .17*(leg(vec2(-.82,.57)) + leg(vec2(.5,.87)) + leg(vec2(-.6,-.8))); gl_FragColor = vec4(.004,.012,.004, min(a, .62)); }` });
+      void main(){ if (vF > 0.) { float r = dot(vQ, vQ); gl_FragColor = vec4(.003,.009,.003, vF*exp(-r*1.5)*(1. - smoothstep(3., 5.7, r))); return; }   // מתחת לכל נעל, נעלם כשהרגל עולה
+        float a = .36*exp(-dot(vQ, vQ)*7.) + .17*(leg(vec2(-.82,.57)) + leg(vec2(.5,.87)) + leg(vec2(-.6,-.8))); gl_FragColor = vec4(.004,.012,.004, min(a, .62)); }` });
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = -1; scene.add(m);
-  return { mesh: m, set(list) { let n = 0; for (const p of list) if (n < max) at.setXYZ(n++, p[0], p[1], p[2]); geo.instanceCount = n; at.needsUpdate = true; } };
+  // [x, z, גודל] לשחקן, [x, z, גודל, חוזק] לנעל
+  return { mesh: m, set(list) { let n = 0; for (const p of list) if (n < max * 3) at.setXYZW(n++, p[0], p[1], p[2], p[3] || 0); geo.instanceCount = n; at.needsUpdate = true; } };
 }
 
 function goals(scene) {

@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=16';
+import { angleDiff, persist } from './logic.js?v=17';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -18,7 +18,7 @@ const GAITS = [['walk', 1.4], ['jog', 2.41], ['run', 3.07], ['sprint', 5.84]];
 const HEADS = { h12: [.16, .13, .11], h16: [1.1, 1.22, 1.28], h20: [.77, .82, .89], h04: [.5, .45, .36], h07: [.77, .72, .58], h10: [.76, .74, .46] };
 const LOOKS = ['h12', 'p1', 'h07', 'h16', 'p2', 'h20', 'h04', 'h10'];
 const UPPER = /Spine|Clavicle|Arm|Forearm|Hand|Neck|Head/;
-let models, numbers, heads, extra;
+let models, numbers, heads, extra, real = null;
 
 function numberAtlas() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
@@ -28,11 +28,21 @@ function numberAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
 
-// אור שמחליק על קצה הגוף, כמו מזרקורים של איצטדיון. נותן נפח ומפריד את השחקן מהדשא
-const RIM = `float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-  outgoingLight = outgoingLight*(.94 + .06*normal.y) + (diffuseColor.rgb*.9 + .07)*vec3(.86,.94,1.)*rim*(.55 + .45*normal.y);
+// האור על השחקן: צל עצמי במקומות סגורים (בית השחי, מתחת לחולצה), עור רך וחמים במעבר לצל,
+// וברק לפי החומר: בד כמעט מט, עור עם ברק עדין ונעל מבריקה. בסוף אור שמחליק על קצה הגוף, כמו מזרקורים של איצטדיון
+const RIM = `vec3 V = normalize(vViewPosition); float rough = ROUGH, rim = pow(1. - clamp(dot(normal, V), 0., 1.), 3.);
+  float open = OPEN; vec3 direct = reflectedLight.directDiffuse, around = reflectedLight.indirectDiffuse;
+  outgoingLight = direct*mix(1., open, .55) + around*open;
+  #if NUM_DIR_LIGHTS > 0
+    vec3 Ld = directionalLights[0].direction, H = normalize(Ld + V); float nl = dot(normal, Ld), nh = clamp(dot(normal, H), 0., 1.), lh = clamp(dot(Ld, H), .32, 1.), a2 = rough*rough*rough*rough, d = nh*nh*(a2 - 1.) + 1.;
+    float sunny = smoothstep(.12, .5, direct.g/(diffuseColor.g*directionalLights[0].color.g*max(nl, .15)*.318 + .002));   // בצל אין ברק
+    outgoingLight += directionalLights[0].color*clamp(nl, 0., 1.)*sunny*open*min(3., a2/(d*d*lh*lh*(rough*4. + 2.)))*SHINE;
+    outgoingLight += diffuseColor.rgb*vec3(.2,.055,.025)*SKIN*smoothstep(-.35, .1, nl)*(1. - smoothstep(.1, .55, nl))*open;
+  #endif
+  outgoingLight += (diffuseColor.rgb*.75 + .05)*vec3(.86,.94,1.)*rim*(.45 + .55*normal.y)*open;
   #include <opaque_fragment>`;
-const lit = mat => { mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', RIM); }; mat.customProgramCacheKey = () => 'rim'; return mat; };
+const finish = (rough, shine, skin, open) => RIM.replace('ROUGH', rough).replace('SHINE', shine).replace('SKIN', skin).replace('OPEN', open);
+const lit = (mat, hair) => { mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', hair ? finish('.6', '.03', '0.', '1.') : finish('.52', '.035', '1.', '1.')); }; mat.customProgramCacheKey = () => hair ? 'hair' : 'skin'; return mat; };
 
 function kitMaterial(m, kit, skin, number) {
   const mat = new THREE.MeshLambertMaterial({ map: m.body, normalMap: m.normal, normalScale: new THREE.Vector2(1.5, 1.5) });
@@ -45,10 +55,11 @@ function kitMaterial(m, kit, skin, number) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     // שוער: כפפות (מעט עבות מהיד) ושרוול ארוך
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGk; varying vec2 vGk; uniform float uGk;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGk,aReal; varying vec2 vGk; varying vec3 vReal; uniform float uGk;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vReal = vec3(aReal, (modelMatrix*vec4(transformed, 1.)).y);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGk = aGk*uGk; transformed += objectNormal*(vGk.x*1.3 + vGk.y*.35);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vGk; uniform sampler2D uMask,uNum; uniform vec3 uSkin,uShirt,uShorts,uSocks,uNumCol; uniform vec2 uCell;`)
+      varying vec2 vGk; varying vec3 vReal; uniform sampler2D uMask,uNum; uniform vec3 uSkin,uShirt,uShorts,uSocks,uNumCol; uniform vec2 uCell;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       vec3 k = texture2D(uMask, vMapUv).rgb; float cloth = clamp(k.r+k.g+k.b, 0., 1.);
       vec3 kit = (uShirt*k.r + uShorts*k.g + uSocks*k.b) / max(.001, k.r+k.g+k.b);
@@ -56,7 +67,9 @@ function kitMaterial(m, kit, skin, number) {
       if (n.x>0. && n.x<1. && n.y>0. && n.y<1.) kit = mix(kit, uNumCol, texture2D(uNum, (n + uCell)/vec2(8.,4.)).a * k.r);
       diffuseColor.rgb = mix(diffuseColor.rgb*uSkin, kit*.93, cloth);
       diffuseColor.rgb = mix(diffuseColor.rgb, uShirt*.9, smoothstep(.4,.6,vGk.y));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.95,.9), smoothstep(.45,.55,vGk.x));`).replace('#include <opaque_fragment>', RIM);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.95,.9), smoothstep(.45,.55,vGk.x));
+      float fabric = max(cloth, smoothstep(.4,.6,vGk.y)), boot = smoothstep(.35,.65,vReal.y)*(1. - cloth);`)
+      .replace('#include <opaque_fragment>', finish('mix(mix(.52, .82, fabric), .34, boot)', 'mix(.035, .05, boot)', '(1. - fabric)*(1. - boot)', 'mix(.3, 1., vReal.x)*mix(.62, 1., smoothstep(-.02, .3, vReal.z))'));
   };
   mat.customProgramCacheKey = () => 'kit';
   return mat;
@@ -68,12 +81,13 @@ export async function loadPlayers() {
   const tex = async (f, srgb) => { const t = await persist(f, x => tl.loadAsync(A + f + x)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const glb = (f, tries) => persist(f, x => gl.loadAsync(A + f + x), tries);
   numbers = numberAtlas();
+  const realFile = persist('real.json', async x => { const r = await fetch(A + 'real.json' + x); if (!r.ok) throw new Error(r.status); return r.json(); }, 2).catch(e => { console.warn(e); return null; });   // תוספת: בלעדיה הבעיטה המחושבת
   models = await Promise.all(['p1', 'p2'].map(async p => {
     const [g, body, mask, normal, head, hair] = await Promise.all([glb(p + '-s.glb'), tex(p + '_body.webp', 1), tex(p + '_mask.webp'), tex(p + '_normal.webp'), tex(p + '_head.webp', 1), p === 'p2' ? tex('p2_hair.webp', 1) : null]);
     return { scene: g.scene, clips: g.animations, body, mask, normal, head, hair };
   }));
-  models[1].clips = models[0].clips;
-  for (const m of models) m.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'body') markArms(o); });
+  models[1].clips = models[0].clips; readReal(await realFile);
+  models.forEach((m, i) => m.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'body') markArms(o, real?.ao[i]); }));
   // הראשים הנוספים והמחוות הם תוספת: אם הם לא הגיעו משחקים בלעדיהם
   heads = {}; extra = {};
   const ids = Object.keys(HEADS), hg = await glb('heads-s.glb', 2).catch(e => { console.warn(e); return null; });
@@ -89,10 +103,20 @@ export async function loadPlayers() {
   // תנועות פלג גוף עליון שמולבשות על הריצה או העמידה
   extra = Object.fromEntries(hg.animations.map(c => [c.name, { dur: c.duration, tracks: c.tracks.filter(t => UPPER.test(t.name)).map(t => [t.name.split('.')[0], t.createInterpolant()]) }]));
 }
-function markArms(o) {
+// real.json: בעיטות מוקלטות של שחקן אמיתי (assets/MOTION-LICENSE.md), וכמה כל נקודה בגוף חשופה לאור
+const b64 = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+function readReal(r) {
+  if (!r) return;
+  real = { ao: r.ao.map(s => b64(s, Uint8Array)), bones: r.bones, fps: r.fps, clips: {} };
+  for (const n in r.clips) { const c = r.clips[n]; real.clips[n] = { at: c.at, n: c.n, pos: c.pos, q: Float32Array.from(b64(c.q, Int16Array), v => v / 32767) }; }
+}
+function markArms(o, ao) {
   const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, out = new Float32Array(si.count * 2), names = o.skeleton.bones.map(b => b.name);
   for (let i = 0; i < si.count; i++) for (let j = 0; j < 4; j++) { const n = names[si.getComponent(i, j)] || '', w = sw.getComponent(i, j); if (/Hand/.test(n)) out[i * 2] += w; else if (/Forearm|UpperArm/.test(n)) out[i * 2 + 1] += w; }
   g.setAttribute('aGk', new THREE.BufferAttribute(out, 2));
+  const mat = new Float32Array(si.count * 2).fill(1);             // כמה הנקודה פתוחה לאור, והאם היא נעל
+  for (let i = 0; i < si.count; i++) { if (ao?.length === si.count) mat[i * 2] = ao[i] / 255; let w = 0; for (let j = 0; j < 4; j++) if (/Foot|Toe/.test(names[si.getComponent(i, j)] || '')) w += sw.getComponent(i, j); mat[i * 2 + 1] = w; }
+  g.setAttribute('aReal', new THREE.BufferAttribute(mat, 2));
 }
 
 export class Player {
@@ -111,9 +135,9 @@ export class Player {
       if (o.name === 'body') o.material = kitMaterial(m, kit, skin, number);
       else if (o.name === 'head' && alt) {
         o.geometry = alt.head; o.material = lit(new THREE.MeshLambertMaterial({ map: alt.map }));
-        if (alt.hair) hair = [o, new THREE.SkinnedMesh(alt.hair, lit(new THREE.MeshLambertMaterial({ map: alt.hairMap, alphaTest: .35, alphaToCoverage: true, side: THREE.DoubleSide })))];
+        if (alt.hair) hair = [o, new THREE.SkinnedMesh(alt.hair, lit(new THREE.MeshLambertMaterial({ map: alt.hairMap, alphaTest: .35, alphaToCoverage: true, side: THREE.DoubleSide }), true))];
       } else if (o.name === 'head') o.material = lit(new THREE.MeshLambertMaterial({ map: m.head, color: skin }));
-      else o.material = lit(new THREE.MeshLambertMaterial({ map: m.hair, alphaTest: .35, alphaToCoverage: true, side: THREE.DoubleSide }));
+      else o.material = lit(new THREE.MeshLambertMaterial({ map: m.hair, alphaTest: .35, alphaToCoverage: true, side: THREE.DoubleSide }), true);
     });
     if (hair) { const [o, h] = hair; h.name = 'hair'; h.position.copy(o.position); h.quaternion.copy(o.quaternion); h.scale.copy(o.scale); h.frustumCulled = false; o.parent.add(h); h.updateMatrixWorld(true); h.bind(o.skeleton, o.bindMatrix); }
     this.g.add(this.rig);
@@ -123,25 +147,27 @@ export class Player {
     this.over = null; this.move = null; this.shift = 0;
     this.n = i; this.root = this.rig.getObjectByName('Bip01'); this.keeper = team.startsWith('gk'); this.still();
   }
-  still() { this.vx = this.vz = this.ax = this.az = this.legs = this.turned = this.lean = this.side = 0; this.back = false; this.kt = -1; this.aim = null; this.feet = null; this.low = .04; this.hold = 1; this.mix = 0; }
+  still() { this.vx = this.vz = this.ax = this.az = this.legs = this.turned = this.lean = this.side = 0; this.back = false; this.kt = -1; this.aim = null; this.feet = null; this.low = .04; this.hold = 1; this.mix = 0; this.ox = this.oz = 0; this.clip = this.base = null; }
   // call = יד מורמת, cheer = שתי ידיים למעלה
   quiet() { if (this.over) this.over.secs = Math.min(this.over.secs, this.over.t + .3); }   // מוריד את היד שביקשה כדור
   gesture(name, secs) { this.over = { name, t: 0, secs }; }
   // trap = עצירת כדור, tackle = תיקול בהחלקה, dive = זינוק של שוער לכיוון dir (פלוס או מינוס בציר x של המגרש)
   // kick = בעיטה, dir = כמה שניות ממנה כבר עברו. הרגל פוגשת את הכדור אחרי CONTACT שניות
-  start(kind, dir = 0) { if (kind === 'kick') { this.kt = dir; if (this.move?.kind === 'trap') this.move = null; } else this.move = { kind, t: 0, dir }; }
+  // spot = איפה הכדור על הדשא, far = מסירה ארוכה
+  start(kind, dir = 0, spot = null, far = false) { if (kind === 'kick') { this.kt = dir; this.spotAt = spot; this.clip = real && this.speed < 2.4 && !this.keeper ? real.clips[far ? 'long' : 'soft'] : null; this.from = [this.ox, this.oz, dir]; if (this.move?.kind === 'trap') this.move = null; } else this.move = { kind, t: 0, dir }; }
   calm() { this.still(); this.over = this.move = null; this.shift = 0; this.rig.position.y = 0; this.rig.quaternion.setFromAxisAngle(UP, Math.PI); }
   // x,z במטרים; ball כיוון הכדור ברדיאנים
   update(x, z, dt, ball, seen = true, shadow = true, gaze = null) {   // gaze = לאן הראש מסתכל, אם לא לכדור
     if (this.last && dt > 0) this.follow(x, z, Math.min(dt, .1), ball);
     else { this.px = x; this.pz = z; this.speed = 0; this.head = ball; this.still(); }
     this.last = [x, z];
-    this.g.position.set(this.px + this.shift, 0, this.pz); this.g.rotation.y = -this.head;
+    if (this.kt < 0 && (this.ox || this.oz)) { const o = Math.hypot(this.ox, this.oz), k = Math.max(0, 1 - dt * (.25 + this.speed * .5) / o); this.ox *= k; this.oz *= k; }   // חוזר למקום בצעדים קטנים
+    this.g.position.set(this.px + this.shift + this.ox, 0, this.pz + this.oz); this.g.rotation.y = -this.head;
     this.rig.visible = seen;
     if (shadow !== this.shadow) { this.shadow = shadow; this.rig.traverse(o => { if (o.isSkinnedMesh) o.castShadow = shadow; }); }
     if (!this.g.visible) return;
     if (!seen) {                                       // הזמן של התנועות ממשיך גם כשלא מסתכלים
-      if (this.over) this.over.t += dt; if (this.move) this.move.t += dt; if (this.kt >= 0 && (this.kt += dt) > .75) this.kt = -1; this.feet = null; return;
+      if (this.over) this.over.t += dt; if (this.move) this.move.t += dt; if (this.kt >= 0 && (this.kt += dt) > KICKED) { this.kt = -1; this.aim = this.clip = null; } this.feet = null; return;
     }
     const w = {}, s = this.speed; let stride = 1.4; const slow = !this.move && s < 1.15;
     const dur = n => this.act[n].getClip().duration;
@@ -158,6 +184,7 @@ export class Player {
       const a = this.act[n]; a.setEffectiveWeight(w[n] || 0);
       a.time = n === 'idle' ? this.idle % dur(n) : (this.phase + STEP[n]) % 1 * dur(n);
     }
+    if (this.base) { for (const [b, q] of this.base) b.quaternion.copy(q); this.base = null; }
     this.mixer.update(0);
     if (this.over) {
       const o = this.over, tracks = extra[o.name]?.tracks || []; o.t += dt; o.e = 0;
@@ -217,6 +244,7 @@ export class Player {
     for (const [n, k] of SIDES) {
       this.turn(`Bip01_${n}_UpperArm`, fwd, k * ((this.keeper ? .05 : -.14) + drop * 1.2) * still); this.turn(`Bip01_${n}_UpperArm`, right, -.12 * still); this.turn(`Bip01_${n}_Forearm`, right, (this.keeper ? .95 : .5 + (this.n % 4) * .1) * still);
     }
+    if (this.clip && this.kt >= 0 && this.kt < CONTACT + .5) return;                      // הרגליים של ההקלטה
     if (far || still < .02) { this.feet = null; return; }
     // רגליים: הירך יורדת, וכפות הרגליים נשארות על הדשא
     const scale = this.rig.scale.y * 100, top = this.kt >= 0;
@@ -235,7 +263,7 @@ export class Player {
     this.rig.position.y = -drop; this.g.updateMatrixWorld(true);
     SIDES.forEach(([n], i) => { if (!(top && n === 'R')) this.reach(n, this.feet[i].goal, this.feet[i].q); });
   }
-  spot(k) { const w = this.keeper ? .19 : .135, c = Math.cos(this.head), s = Math.sin(this.head), f = -k * .05 * (this.n % 2 ? 1 : -1) - .02; return [this.px - c * k * w + s * f, this.pz - s * k * w - c * f]; }   // k: שמאל פלוס
+  spot(k) { const w = this.keeper ? .19 : .135, c = Math.cos(this.head), s = Math.sin(this.head), f = -k * .05 * (this.n % 2 ? 1 : -1) - .02; return [this.px + this.ox - c * k * w + s * f, this.pz + this.oz - s * k * w - c * f]; }   // k: שמאל פלוס
   // מניח כף רגל בנקודה: מכופף את הברך לפי המרחק ומכוון את הירך
   reach(n, goal, q) {
     const T = this.bones[`Bip01_${n}_Thigh`], C = this.bones[`Bip01_${n}_Calf`], F = this.bones[`Bip01_${n}_Foot`];
@@ -249,6 +277,7 @@ export class Player {
   spin(b, q) { b.parent.getWorldQuaternion(Q1); b.quaternion.premultiply(Q4.copy(Q1).invert().multiply(q).multiply(Q1)); b.updateMatrixWorld(true); }
   // בעיטה: הנפה לאחור עם ברך כפופה, פגיעה, והמשך תנועה. היד הנגדית נפתחת לאיזון
   swing(dt) {
+    if (this.clip) return this.real(dt);
     this.kt += dt; const t = this.kt; if (t > .75) { this.kt = -1; this.aim = null; return; }
     const right = V1.set(Math.cos(this.head), 0, Math.sin(this.head)), fwd = V2.set(Math.sin(this.head), 0, -Math.cos(this.head));
     const [hip, knee, body, arm, twist] = KICK.at(t), k = Math.min(1, dt ? this.hold + dt / .06 : 1); this.hold = this.kt - dt < .02 ? .3 : k; const e = this.hold;
@@ -256,6 +285,22 @@ export class Player {
     if (this.feet && this.speed < 1.2) this.reach('L', this.feet[0].goal, this.feet[0].q);
     this.turn('Bip01_R_Thigh', right, hip * e); this.turn('Bip01_R_Calf', right, knee * e);
     this.turn('Bip01_L_UpperArm', fwd, .75 * arm * e); this.turn('Bip01_L_UpperArm', UP, -hip * .5 * e); this.turn('Bip01_R_UpperArm', fwd, -.4 * arm * e); this.turn('Bip01_R_UpperArm', right, -hip * .5 * e);
+  }
+  // בעיטה מוקלטת: כל הגוף מההקלטה, והאגן זז איתה כך שהרגל המייצבת לא מחליקה והרגל הבועטת פוגשת את הכדור
+  real(dt) {
+    this.kt += dt; const t = this.kt, c = this.clip, out = t - CONTACT - .5;
+    if (t > KICKED) { this.kt = -1; this.aim = this.clip = null; return; }
+    const f = Math.max(0, Math.min(c.n - 1.001, (c.at + (t - CONTACT) * (t < CONTACT ? 1.3 : 1)) * real.fps)), i = f | 0, k = f - i, e = ease2((t - this.from[2] + .02) / .13) * (1 - ease2(out / .3)), N = real.bones.length;
+    const s = Math.sin(this.head), h = Math.cos(this.head), P = j => (c.pos[i * 3 + j] + (c.pos[i * 3 + 3 + j] - c.pos[i * 3 + j]) * k) * this.rig.scale.y;
+    if (t < CONTACT || !this.hit) this.hit = this.spotAt || [this.px + s * BALL[0] + h * BALL[1], this.pz - h * BALL[0] + s * BALL[1]];
+    if (out < 0) {                                       // P: ימינה/שמאלה, גובה, קדימה ביחס לכדור
+      let x = this.hit[0] - h * P(0) + s * P(2) - this.px, z = this.hit[1] - s * P(0) - h * P(2) - this.pz; const m = Math.max(1, Math.hypot(x, z) / .8); x /= m; z /= m;
+      this.ox = this.from[0] + (x - this.from[0]) * e; this.oz = this.from[1] + (z - this.from[1]) * e; this.g.position.x = this.px + this.ox; this.g.position.z = this.pz + this.oz;
+    }
+    this.base = real.bones.map(n => [this.bones[n], this.bones[n].quaternion.clone()]);
+    for (let j = 0; j < N; j++) { const a = (i * N + j) * 4, n = real.bones[j]; Q1.fromArray(c.q, a).slerp(Q2.fromArray(c.q, a + N * 4), k); this.bones[n].quaternion.slerp(Q1, /Neck|Head/.test(n) ? e * .5 : e); }
+    this.g.updateMatrixWorld(true); this.bones.Bip01_Pelvis.getWorldPosition(A1); this.rig.position.y += (P(1) / this.g.scale.y - A1.y / this.g.scale.y) * e; this.g.updateMatrixWorld(true);
+    if (out < 0) this.feet = SIDES.map(([n]) => { this.bones[`Bip01_${n}_Foot`].getWorldPosition(A3); return { x: A3.x, z: A3.z, h: this.head, t: 1, x0: A3.x, z0: A3.z, h0: this.head }; });
   }
   tilt(dt) {
     const m = this.move; m.t += dt; const T = m.kind === 'dive' ? 99 : m.kind === 'tackle' ? .95 : .6;
@@ -292,9 +337,10 @@ export class Player {
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, 1), ease = k => 1 - (1 - k) ** 2, ease2 = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), A1 = new THREE.Vector3(), A2 = new THREE.Vector3(), A3 = new THREE.Vector3(), A4 = new THREE.Vector3(), A5 = new THREE.Vector3(), Q3 = new THREE.Quaternion(), Q4 = new THREE.Quaternion();
 const SIDES = [['L', 1], ['R', -1]];
-export const CONTACT = .22;
+export const CONTACT = .3, BALL = [.55, .12];   // הרגל פוגשת את הכדור אחרי CONTACT שניות. BALL: איפה הכדור ברגליים, קדימה וימינה
+const KICKED = CONTACT + .8;
 // שנייה, ירך, ברך, גב, ידיים, סיבוב אגן
-const KICK = { keys: [[0, 0, 0, 0, 0, 0], [.13, -.6, -1.35, -.05, .8, .3], [CONTACT, .3, -.3, -.12, 1, -.1], [.36, .95, -.12, -.1, .8, -.35], [.55, .45, -.45, -.03, .35, -.12], [.75, 0, 0, 0, 0, 0]],
+const KICK = { keys: [[0, 0, 0, 0, 0, 0], [.2, -.6, -1.35, -.05, .8, .3], [CONTACT, .3, -.3, -.12, 1, -.1], [.44, .95, -.12, -.1, .8, -.35], [.62, .45, -.45, -.03, .35, -.12], [.75, 0, 0, 0, 0, 0]],
   at(t) { const K = this.keys; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const a = K[i - 1], b = K[i], k = ease2((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * k); } };
 
 // הקהל: תמונה מוכנה של אותן דמויות (tools/crowd.js)
