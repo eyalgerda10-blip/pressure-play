@@ -322,7 +322,7 @@ body.wide .options{grid-template-columns:1fr;gap:8px}
 body.wide .options button{min-height:clamp(44px,9vh,72px);font-size:clamp(15px,2.4vh,19px)}
 body.wide .sheet-wrap{align-items:stretch;justify-content:flex-start;background:none}
 body.wide .sheet{width:var(--side);max-height:none;border-radius:0;padding:16px calc(16px + env(safe-area-inset-right,0px)) 16px 16px}
-@media (max-height:600px){.rules:not(.t-steps){display:none}}
+@media (max-height:600px){.rules:not(.t-steps){display:none} #tiPos{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px} #tiPos button{padding:6px 4px;font-size:.88rem;min-height:48px}}
 @media (max-height:480px){ body.wide .sheet h2{font-size:24px} body.wide .stat{font-size:28px} body.wide .q-prompt{font-size:17px}
   body.wide .card.intro{font-size:16px;padding:10px 12px} body.wide #introFoot{position:sticky;bottom:0} body.wide .primary{min-height:48px;margin-top:8px}}
 
@@ -586,7 +586,7 @@ a.secondary{color:inherit;text-decoration:none}
       <div class="rv-stage" id="rvStage"><canvas id="rvPitch" role="img"></canvas></div>
       <p class="rv-cap" id="rvCap" aria-live="polite"></p>
       <div class="options done" id="rvOpts" role="group"></div>
-      <div class="card rv-why"><p id="rvWhy"></p><p class="accent" id="rvPrin" style="font-weight:700"></p><p class="muted" id="rvDebate"></p><p class="muted" id="rvOld"></p></div>
+      <div class="card rv-why"><p id="rvOld" style="font-weight:600"></p><p id="rvWhy"></p><p class="accent" id="rvPrin" style="font-weight:700"></p><p class="muted" id="rvDebate"></p></div>
       <button class="secondary" id="rvStep"></button>
       <div class="rv-foot" id="rvFoot">
         <div id="rvAsk"><div class="rv-two"><button class="primary" id="rvOk"></button><button class="secondary" id="rvFix" style="min-height:56px"></button></div></div>
@@ -605,7 +605,7 @@ a.secondary{color:inherit;text-decoration:none}
       <button class="x" id="devClose" aria-label="חזרה"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <button class="primary" id="devReview" style="margin:0 0 16px"></button>
-    <div class="panel-card" id="panelCard">
+    <div class="panel-card" id="panelCard" hidden>
       <div class="k" id="pcK"></div>
       <h3 id="pcT"></h3>
       <div class="muted" id="pcX" style="font-size:15px"></div>
@@ -850,7 +850,7 @@ function boot(){
     // לבקש מהדפדפן לא למחוק את מה שנשמר
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
     staticTexts(); loadUse();
-    var shared = /^(CB|DM|CM|FB|WG|ST)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
+    var shared = /^(CB|DM|CM|AM|FB|WG|ST)-([AB])$/.exec(new URLSearchParams(location.search).get("test") || "");
     if (new URLSearchParams(location.search).get("match")){ openMatch(); return; }
     if (shared){ openTest(shared[1], shared[2]); return; }
     var invited = new URLSearchParams(location.search).get("league");
@@ -898,7 +898,7 @@ document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click
 // ================= פתיחה: 5 שאלות =================
 var OB = [
   {key:"name", type:"text"},
-  {key:"pos", grid:true, options:["CB","DM","CM","FB","WG","ST","OTHER"]},
+  {key:"pos", grid:true, options:["CB","DM","CM","AM","FB","WG","ST","OTHER"]},
   {key:"level", options:["street","youth","academy"]},
   {key:"hard", options:["press","receiving","transition","cross","unknown"]},
   {key:"days", options:[3,4,5,7], grid:true}
@@ -961,7 +961,7 @@ function renderWaitlist(){
   el("wlTitle").textContent = t("wl.title");
   el("wlText").textContent = t("wl.text");
   var box = el("wlChoices"); box.innerHTML = "";
-  ["CB","DM","CM","FB","WG","ST"].forEach(function(p){
+  ["CB","DM","CM","AM","FB","WG","ST"].forEach(function(p){
     var b = h("button", "choice", t("wl.as", {pos:t("pos." + p)}));
     b.addEventListener("click", function(){ obDraft.pos = p; obDraft.waitlist = true; obStep = 2; nav("onboard"); });
     box.appendChild(b);
@@ -1453,9 +1453,10 @@ function renderDev(){
   el("prReset").textContent = t("pr.reset");
   renderPanelCard();
   el("devPlayAll").textContent = t("ui.playAll");
-  el("devReview").textContent = t("rv.open", {n:rvDone(), total:index.length});
+  var rvN = rvLeft().length;
+  el("devReview").textContent = rvN > 1 ? t("rv.open", {n:rvN}) : t(rvN ? "rv.open1" : "rv.open0");
   var box = el("groups"); box.innerHTML = "";
-  ["CB","DM","CM","FB","WG","ST"].forEach(function(pos){
+  ["CB","DM","CM","AM","FB","WG","ST"].forEach(function(pos){
     var items = index.filter(function(s){ return s.position === pos; });
     if (!items.length) return;
     var g = h("div", "group"); g.appendChild(h("h3", "", t("pos." + pos)));
@@ -1473,12 +1474,14 @@ function renderDev(){
 // ================= אישור מצבים (בדיקה) =================
 // אייל עובר על כל המצבים בלי שעון: המהלך רץ, התשובה הנכונה מסומנת, ולחיצה על תשובה אחרת מראה מה קורה בה.
 // נשמר בטלפון תחת "review": {id: {v:"ok"|"fix", note}}
-var RV_POS = ["CB","DM","CM","FB","WG","ST"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
+var RV_POS = ["CB","DM","CM","AM","FB","WG","ST"], RV_DEBATE = {"cb-28":1, "dm-30":1, "fb-32":1};
 var rv = null;   // המצב הפתוח: {pos, ids, i, base, step, pick, t0, raf}
-var RV_WG = ["wg-02","wg-03","wg-04","wg-05","wg-06","wg-07","wg-09","wg-11","wg-m1"];   // אייל הסכים איתם בדף הניסיון, 25.12.2026
-var RV_ST = ["st-01","st-02","st-03","st-04","st-05","st-06","st-07","st-08","st-09","st-11","st-12","st-13","st-14","st-15","st-16","st-17","st-19","st-20","st-21","st-22","st-24","st-25","st-26","st-28","st-29","st-30","st-31","st-32","st-33","st-34","st-35","st-m1","st-m2","st-m4"];   // כנ"ל, 26.12.2026
-var RV_CM = ["cm-01","cm-02","cm-03","cm-05","cm-07","cm-08","cm-09","cm-10","cm-11","cm-m1"];
-var RV_SEEDS = {reviewWg:RV_WG, reviewSt:RV_ST, reviewCm:RV_CM};
+// כל מה שאייל כבר עבר עליו עד 26.12.2026, בכל מכשיר. מצב שלא כאן ולא סומן במכשיר הזה מופיע ברשימה
+var RV_SEEN = "cb-01 cb-02 cb-03 cb-04 cb-05 cb-06 cb-07 cb-08 cb-09 cb-10 cb-11 cb-12 cb-13 cb-14 cb-15 cb-16 cb-17 cb-18 cb-19 cb-20 cb-21 cb-22 cb-23 cb-24 cb-25 cb-26 cb-27 cb-28 cb-29 cb-30 cb-31 cb-32 cb-33 cb-34 cb-35 cb-36 dm-01 dm-02 dm-03 dm-04 dm-05 dm-06 dm-07 dm-08 dm-09 dm-10 dm-11 dm-12 dm-13 dm-14 dm-15 dm-16 dm-17 dm-18 dm-19 dm-20 dm-21 dm-22 dm-23 dm-24 dm-25 dm-26 dm-27 dm-28 dm-29 dm-30 dm-31 dm-32 dm-33 dm-34 dm-35 dm-36 fb-01 fb-02 fb-03 fb-04 fb-05 fb-06 fb-07 fb-08 fb-09 fb-10 fb-11 fb-12 fb-13 fb-14 fb-15 fb-16 fb-17 fb-18 fb-19 fb-20 fb-21 fb-22 fb-23 fb-24 fb-25 fb-26 fb-27 fb-28 fb-29 fb-30 fb-31 fb-32 fb-33 fb-34 fb-35 fb-36 wg-01 wg-02 wg-03 wg-04 wg-05 wg-06 wg-07 wg-08 wg-09 wg-10 wg-11 wg-12 wg-13 wg-14 wg-15 wg-16 wg-17 wg-18 wg-19 wg-20 wg-21 wg-22 wg-23 wg-24 wg-25 wg-26 wg-27 wg-28 wg-29 wg-30 wg-31 wg-32 wg-33 wg-34 wg-35 wg-36 st-01 st-02 st-03 st-04 st-05 st-06 st-07 st-08 st-09 st-10 st-11 st-12 st-13 st-14 st-15 st-16 st-17 st-18 st-19 st-20 st-21 st-22 st-23 st-24 st-25 st-26 st-27 st-28 st-29 st-30 st-31 st-32 st-33 st-34 st-35 st-36 st-37 cm-01 cm-02 cm-03 cm-04 cm-05 cm-06 cm-07 cm-08 cm-09 cm-10 cm-11 cb-m1 cb-m2 cb-m3 cb-m4 cb-m5 cb-m6 dm-m1 dm-m2 dm-m3 dm-m4 dm-m5 dm-m6 fb-m1 fb-m2 fb-m3 fb-m4 fb-m5 fb-m6 wg-m1 wg-m2 wg-m3 wg-m4 wg-m5 wg-m6 st-m1 st-m2 st-m3 st-m4 st-m5 cm-m1 cm-12 cm-13 cm-14 cm-15 cm-16 cm-17 cm-18 cm-19 cm-20 cm-21 cm-22 cm-23 cm-24 cm-25 cm-26 cm-27 cm-28 cm-29 cm-30 cm-31 cm-32 cm-33 cm-34 cm-35 cm-36 cm-m2 cm-m3 cm-m4 cm-m5 cm-m6 am-01 am-02 am-03 am-04 am-05 am-06 am-07 am-08 am-09 am-10 am-11 am-12 am-13 am-14 am-15 am-16 am-17 am-18 am-19 am-20 am-21 am-22 am-23 am-24 am-25 am-26 am-27 am-28 am-29 am-30 am-31 am-32 am-33 am-34 am-35 am-36 am-m1 am-m2 am-m3 am-m4 am-m5 am-m6".split(" ");
+var RV_FIXED = "".split(" ");   // אייל לא הסכים, ותוקנו מאז
+// מצב שתוקן אחרי שסומן: מעלים כאן את המספר שלו ({"cb-05":1}), והוא חוזר לרשימה בכל המכשירים
+var RV_AGAIN = {};
+var RV_SEEDS = {reviewSeen1:RV_SEEN};
 function rvSeed(){
   Object.keys(RV_SEEDS).forEach(function(k){
     if (store.get(k, 0)) return;
@@ -1497,51 +1500,60 @@ function rvOld(id){
   var a = panelData().answers[id];
   return a && (a.dis || a.f && a.f.dis) ? "dis" : a || attempts().some(function(x){ return x.id === id; }) ? "played" : "";
 }
-function rvIds(pos){ return index.filter(function(s){ return s.position === pos; }).map(function(s){ return s.id; }); }
-function rvCountOf(ids, v){ var a = rvAll(); return ids.filter(function(id){ return a[id] && (!v || a[id].v === v); }).length; }
-function rvDone(){ return rvCountOf(index.map(function(s){ return s.id; })); }
+function rvHas(id, all){ var r = (all || rvAll())[id]; return !!r && (r.r || 0) >= (RV_AGAIN[id] || 0); }
+function rvLeft(pos){ var all = rvAll(); return index.filter(function(s){ return (!pos || s.position === pos) && !rvHas(s.id, all); }).map(function(s){ return s.id; }); }
+function rvLeftText(n){ return n > 1 ? t("rv.left", {n:n}) : t(n ? "rv.left1" : "rv.left0"); }
 
 function renderReview(){
   rvSeed();
   rvStop();
   el("rvItem").hidden = true; el("rvHome").hidden = false;
-  var n = rvDone(), all = rvAll();
+  var left = rvLeft(), all = rvAll();
   el("rvH").textContent = t("rv.title");
-  el("rvCount").textContent = t("rv.count", {n:n, total:index.length});
-  el("rvHelp").textContent = t("rv.help");
+  el("rvCount").textContent = rvLeftText(left.length);
+  el("rvHelp").textContent = t(left.length ? "rv.help" : "rv.help0");
   el("rvHomeX").setAttribute("aria-label", t("ui.close"));
   var box = el("rvPos"); box.innerHTML = "";
+  function line(id){
+    var it = h("button", "item"), done = rvHas(id, all), was = done ? "" : RV_FIXED.indexOf(id) >= 0 ? "fixed" : rvOld(id);
+    it.appendChild(h("span", "", t(id + ".title")));
+    if (done) it.appendChild(h("span", "badge" + (all[id].v === "ok" ? " mark" : ""), t(all[id].v === "ok" ? "rv.isOk" : "rv.isFix")));
+    else if (was) it.appendChild(h("span", "badge", t(was === "fixed" ? "rv.isFixed" : was === "dis" ? "rv.isDis" : "rv.isPlayed")));
+    it.addEventListener("click", function(){ rvStart(null, id); });
+    return it;
+  }
   RV_POS.forEach(function(pos){
-    var ids = rvIds(pos), d = rvCountOf(ids), fix = rvCountOf(ids, "fix");
+    var ids = rvLeft(pos);
     if (!ids.length) return;
     var g = h("div", "rv-pos"), b = h("button", "item");
     b.appendChild(h("span", "", t("pos." + pos)));
-    b.appendChild(h("span", "badge" + (d === ids.length ? " mark" : ""), t("rv.of", {n:d, total:ids.length}) + (fix ? " · " + t("rv.fixN", {n:fix}) : "")));
+    b.appendChild(h("span", "badge", rvLeftText(ids.length)));
     b.addEventListener("click", function(){ rvStart(pos, null); });
     g.appendChild(b);
     var det = h("details"); det.appendChild(h("summary", "", t("rv.list")));
     var l = h("div", "list");
-    ids.forEach(function(id){
-      var r = all[id], it = h("button", "item");
-      it.appendChild(h("span", "", t(id + ".title")));
-      if (r) it.appendChild(h("span", "badge" + (r.v === "ok" ? " mark" : ""), t(r.v === "ok" ? "rv.isOk" : "rv.isFix")));
-      else if (rvOld(id)) it.appendChild(h("span", "badge", t(rvOld(id) === "dis" ? "rv.isDis" : "rv.isPlayed")));
-      it.addEventListener("click", function(){ rvStart(pos, id); });
-      l.appendChild(it);
-    });
+    ids.forEach(function(id){ l.appendChild(line(id)); });
     det.appendChild(l); g.appendChild(det); box.appendChild(g);
   });
-  el("rvSum").hidden = !n;
+  var seen = index.filter(function(s){ return rvHas(s.id, all); });
+  if (seen.length){   // מה שכבר עברת עליו, סגור, למי שרוצה לשנות סימון
+    var sd = h("details", "rv-pos"); sd.appendChild(h("summary", "", t("rv.seen", {n:seen.length})));
+    var sl = h("div", "list");
+    seen.forEach(function(s){ sl.appendChild(line(s.id)); });
+    sd.appendChild(sl); box.appendChild(sd);
+  }
+  var mine = rvMine().length;
+  el("rvSum").hidden = !mine;
   el("rvCopy").textContent = t("rv.copy");
   el("rvPrevL").textContent = t("sd.preview");
-  el("rvPrev").textContent = n ? rvMessage() : "";
+  el("rvPrev").textContent = mine ? rvMessage() : "";
   el("rvMoveL").textContent = t("rv.moveL"); el("rvMoveX").textContent = t("rv.moveX"); el("rvImport").textContent = t("rv.import");
 }
 // קורא סיכום שהועתק ממכשיר אחר: שורת מאושרים (מזהים עם פסיקים) ושורה לכל תיקון
 function rvImport(text){
   var known = {}, all = rvAll(), n = 0;
   index.forEach(function(s){ known[s.id] = 1; });
-  function put(id, v, note){ if (!known[id]) return; all[id] = {v:v}; if (note) all[id].note = note; n++; }
+  function put(id, v, note){ if (!known[id]) return; all[id] = {v:v}; if (note) all[id].note = note; if (RV_AGAIN[id]) all[id].r = RV_AGAIN[id]; n++; }
   text.split("\n").forEach(function(line){
     line = line.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
     if (/^[a-z]{2}-m?\d+(\s*,\s*[a-z]{2}-m?\d+)*$/.test(line)){ line.split(",").forEach(function(id){ put(id.trim(), "ok"); }); return; }
@@ -1554,10 +1566,14 @@ function rvImport(text){
   return n;
 }
 
+function rvMine(){
+  var all = rvAll();
+  return index.map(function(s){ return s.id; }).filter(function(id){ return rvHas(id, all) && !(all[id].v === "ok" && !all[id].r && RV_SEEN.indexOf(id) >= 0); });
+}
 function rvMessage(){
-  var all = rvAll(), ids = index.map(function(s){ return s.id; });
-  var ok = ids.filter(function(id){ return all[id] && all[id].v === "ok"; }), fix = ids.filter(function(id){ return all[id] && all[id].v === "fix"; });
-  var out = [t("rv.msgHead", {n:ok.length + fix.length, total:ids.length})];
+  var all = rvAll(), ids = rvMine();
+  var ok = ids.filter(function(id){ return all[id].v === "ok"; }), fix = ids.filter(function(id){ return all[id].v === "fix"; });
+  var out = [t("rv.msgHead", {n:ids.length}) + ". " + rvLeftText(rvLeft().length)];
   if (fix.length){
     out.push("", t("rv.msgFix", {n:fix.length}));
     fix.forEach(function(id){ out.push(id + " " + t(id + ".title") + (all[id].note ? ": " + all[id].note : "")); });
@@ -1566,9 +1582,9 @@ function rvMessage(){
   return out.join("\n");
 }
 
-function rvStart(pos, id){
-  var ids = rvIds(pos), all = rvAll(), i = id ? ids.indexOf(id) : ids.findIndex(function(x){ return !all[x]; });
-  rvOpen(pos, ids, i < 0 ? 0 : i);
+function rvStart(pos, id){   // עמדה: כל מה שנשאר בה. מצב אחד: רק הוא
+  if (!id) return rvOpen(pos, rvLeft(pos), 0);
+  rvOpen(index.filter(function(s){ return s.id === id; })[0].position, [id], 0);
 }
 function rvOpen(pos, ids, i){
   rvStop(); stopLoop(); session = null;
@@ -1578,16 +1594,17 @@ function rvOpen(pos, ids, i){
     rv.base = d;
     canvas = el("rvPitch"); ctx = canvas.getContext("2d");
     el("rvHome").hidden = true; el("rvItem").hidden = false;
-    el("rvWhere").textContent = t("pos." + pos) + " · " + t("rv.of", {n:i + 1, total:ids.length});
+    el("rvWhere").textContent = t("pos." + pos) + (ids.length > 1 ? " · " + t("rv.of", {n:i + 1, total:ids.length}) : "");
     el("rvTitle").textContent = t(d.id + ".title");
     el("rvItemX").setAttribute("aria-label", t("ui.close"));
     el("rvDebate").hidden = !RV_DEBATE[d.id];
     el("rvDebate").textContent = RV_DEBATE[d.id] ? t("rv.debate." + d.id) : "";
-    var was = rvOld(d.id);
-    el("rvOld").hidden = !was; el("rvOld").textContent = was ? t(was === "dis" ? "rv.oldDis" : "rv.oldPlayed") + rvOldNote(d.id) : "";
+    var fixed = RV_FIXED.indexOf(d.id) >= 0 && !rvHas(d.id), was = fixed ? "fixed" : rvHas(d.id) ? "" : rvOld(d.id), said = "rv.said." + d.id;
+    el("rvOld").hidden = !was;
+    el("rvOld").textContent = !was ? "" : fixed ? t("rv.fixed") + (t(said) !== said ? " " + t("rv.oldNote", {x:t(said)}) : "") : t(was === "dis" ? "rv.oldDis" : "rv.oldPlayed") + rvOldNote(d.id);
     el("rvBack").textContent = t("rv.back"); el("rvBack").disabled = i === 0;
     el("rvSkip").textContent = t("rv.skip"); el("rvSkip").disabled = i === ids.length - 1;
-    var r = rvAll()[d.id];
+    var r = rvHas(d.id) ? rvAll()[d.id] : null;
     el("rvOk").textContent = t(r && r.v === "ok" ? "rv.isOkNow" : "rv.ok");
     el("rvFix").textContent = t(r && r.v === "fix" ? "rv.isFixNow" : "rv.fix");
     el("rvNoteL").textContent = t("rv.noteL"); el("rvNote").value = r && r.note || "";
@@ -1675,11 +1692,11 @@ function rvEdit(on){
 }
 function rvMark(v, note){
   var all = rvAll(), id = rv.base.id;
-  all[id] = {v:v}; if (note) all[id].note = note;
+  all[id] = {v:v}; if (note) all[id].note = note; if (RV_AGAIN[id]) all[id].r = RV_AGAIN[id];
   store.set("review", all);
   // הבא שעוד לא עברו עליו: קודם אחרי הנוכחי, אחר כך מההתחלה
   var n = rv.ids.length, nx = -1;
-  for (var k = 1; k < n && nx < 0; k++){ var j = (rv.i + k) % n; if (!all[rv.ids[j]]) nx = j; }
+  for (var k = 1; k < n && nx < 0; k++){ var j = (rv.i + k) % n; if (!rvHas(rv.ids[j], all)) nx = j; }
   if (nx < 0) nav("review"); else rvOpen(rv.pos, rv.ids, nx);
 }
 el("devReview").addEventListener("click", function(){ nav("review"); });
@@ -2572,6 +2589,8 @@ var TESTS = {
       B:["dm-14","dm-16","dm-11","dm-m2","dm-05","dm-13","dm-20","dm-m3","dm-08","dm-17"]},
   CM:{A:["cm-09","cm-04","cm-03","cm-m1","cm-06","cm-07","cm-05","cm-10","cm-08","cm-11"],
       B:["cm-04","cm-09","cm-02","cm-m1","cm-07","cm-01","cm-10","cm-06","cm-11","cm-05"]},
+  AM:{A:["am-10","am-26","am-19","am-m1","am-14","am-17","am-13","am-m2","am-23","am-05"],
+      B:["am-36","am-20","am-30","am-m3","am-31","am-33","am-24","am-m4","am-09","am-06"]},
   FB:{A:["fb-09","fb-07","fb-15","fb-m1","fb-03","fb-13","fb-11","fb-m2","fb-18","fb-08"],
       B:["fb-14","fb-17","fb-12","fb-m3","fb-04","fb-06","fb-19","fb-m4","fb-05","fb-10"]},
   WG:{A:["wg-12","wg-19","wg-25","wg-m3","wg-04","wg-16","wg-10","wg-m2","wg-27","wg-33"],
@@ -2606,7 +2625,7 @@ function renderTestIntro(){
   if (wk){ el("tiBtn").textContent = t(w ? "wk.go" : "ts.start"); el("tiLast").textContent = w ? t("wk.half") : ""; return; }
   el("tiPosL").textContent = t("ts.pos");
   var box = el("tiPos"); box.innerHTML = "";
-  ["CB","DM","CM","FB","WG","ST"].forEach(function(p){
+  ["CB","DM","CM","AM","FB","WG","ST"].forEach(function(p){
     var b = h("button", "", t("pos." + p)); b.setAttribute("aria-pressed", String(p === test.pos));
     b.addEventListener("click", function(){ test = {pos:p, form:testShared || nextForm(p)}; renderTestIntro(); });
     box.appendChild(b);
@@ -2707,7 +2726,7 @@ el("teCopy").addEventListener("click", function(){ copyText(testMessage(), el("t
 // 3 דקות, פעם בשבוע, והציון נכנס לטבלה של החברים. מתאפס בכל יום שישי בחצות, שעון ישראל.
 // הליגות נשמרות בשרת (Supabase, הקוד ב-tools/league.sql). נשלחים רק כינוי, עמדה, ציון ומהירות. המפתח פה ציבורי ומותר בקוד.
 var LG_URL = "https://mhhwbbmuawyabswmfcvj.supabase.co/rest/v1/rpc/", LG_KEY = "sb_publishable_MKoJ5GB1fnNzCNraw-_Btg_G-y10zkK";
-var LG_POS = ["CB","DM","FB","WG"];   // חלוץ (ST) וקשר מרכזי (CM) ייכנסו אחרי שהשרת יקבל אותם: tools/league.sql
+var LG_POS = ["CB","DM","CM","AM","FB","WG","ST"];
 // הרשימות קבועות, כדי שכל החברים באותה עמדה יקבלו אותם מצבים. לא משנים שורה של שבוע שכבר התחיל. אחרי 12 שבועות חוזרים להתחלה.
 var LEAGUE_SETS = {
   CB:[
@@ -2739,18 +2758,32 @@ var LEAGUE_SETS = {
     "dm-28 dm-14 dm-05 dm-m3 dm-34 dm-29 dm-20 dm-m1 dm-21 dm-08"
   ],
   CM:[
-    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
-    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
-    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
-    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
-    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
-    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
-    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
-    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
-    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10",
-    "cm-09 cm-04 cm-03 cm-m1 cm-06 cm-07 cm-05 cm-10 cm-08 cm-11",
-    "cm-04 cm-09 cm-02 cm-m1 cm-07 cm-01 cm-10 cm-06 cm-11 cm-05",
-    "cm-09 cm-04 cm-07 cm-m1 cm-02 cm-08 cm-01 cm-03 cm-05 cm-10"
+    "cm-24 cm-29 cm-09 cm-m1 cm-17 cm-22 cm-35 cm-m2 cm-34 cm-05",
+    "cm-36 cm-25 cm-30 cm-m3 cm-20 cm-27 cm-32 cm-m4 cm-08 cm-06",
+    "cm-18 cm-31 cm-23 cm-m5 cm-11 cm-15 cm-28 cm-m6 cm-10 cm-26",
+    "cm-13 cm-33 cm-04 cm-m2 cm-14 cm-03 cm-07 cm-m1 cm-21 cm-19",
+    "cm-16 cm-12 cm-29 cm-m4 cm-36 cm-17 cm-05 cm-m3 cm-34 cm-22",
+    "cm-31 cm-10 cm-08 cm-m6 cm-28 cm-20 cm-15 cm-m5 cm-06 cm-27",
+    "cm-09 cm-04 cm-25 cm-m1 cm-33 cm-03 cm-11 cm-m2 cm-21 cm-19",
+    "cm-18 cm-24 cm-30 cm-m3 cm-12 cm-14 cm-35 cm-m4 cm-26 cm-07",
+    "cm-31 cm-23 cm-29 cm-m5 cm-13 cm-27 cm-32 cm-m6 cm-17 cm-20",
+    "cm-04 cm-16 cm-06 cm-m2 cm-11 cm-21 cm-22 cm-m1 cm-10 cm-03",
+    "cm-25 cm-30 cm-35 cm-m4 cm-26 cm-08 cm-07 cm-m3 cm-28 cm-19",
+    "cm-23 cm-24 cm-36 cm-m6 cm-12 cm-14 cm-15 cm-m5 cm-32 cm-05"
+  ],
+  AM:[
+    "am-20 am-21 am-18 am-m1 am-31 am-07 am-24 am-m2 am-32 am-16",
+    "am-26 am-29 am-12 am-m3 am-06 am-14 am-17 am-m4 am-08 am-33",
+    "am-19 am-10 am-23 am-m5 am-27 am-11 am-03 am-m6 am-05 am-15",
+    "am-34 am-36 am-22 am-m2 am-28 am-25 am-09 am-m1 am-30 am-35",
+    "am-26 am-18 am-06 am-m4 am-21 am-04 am-13 am-m3 am-24 am-31",
+    "am-20 am-19 am-15 am-m6 am-12 am-14 am-03 am-m5 am-23 am-16",
+    "am-10 am-29 am-35 am-m1 am-30 am-33 am-17 am-m2 am-09 am-11",
+    "am-36 am-34 am-05 am-m3 am-04 am-27 am-13 am-m4 am-08 am-25",
+    "am-19 am-18 am-07 am-m5 am-23 am-32 am-22 am-m6 am-06 am-28",
+    "am-10 am-17 am-31 am-m2 am-30 am-03 am-16 am-m1 am-24 am-12",
+    "am-34 am-36 am-15 am-m4 am-25 am-11 am-21 am-m3 am-04 am-08",
+    "am-26 am-20 am-07 am-m6 am-13 am-27 am-33 am-m5 am-29 am-35"
   ],
   FB:[
     "fb-34 fb-28 fb-26 fb-m1 fb-03 fb-11 fb-21 fb-m4 fb-04 fb-18",

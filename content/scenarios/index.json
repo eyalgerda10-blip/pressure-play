@@ -114,8 +114,7 @@
       "id": "cb-16",
       "position": "CB",
       "type": "decision",
-      "difficulty": 2,
-      "followUp": true
+      "difficulty": 2
     },
     {
       "id": "cb-17",
@@ -1707,6 +1706,535 @@
       "position": "CM",
       "type": "marking",
       "difficulty": 1
+    },
+    {
+      "id": "cm-12",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press",
+        "receiving"
+      ]
+    },
+    {
+      "id": "cm-13",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "cm-14",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "cm-15",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-16",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "cm-17",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "cm-18",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "cm-19",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 3
+    },
+    {
+      "id": "cm-20",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-21",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-22",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "cm-23",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cm-24",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "cm-25",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cm-26",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-27",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-28",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "cm-29",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cm-30",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cm-31",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "cm-32",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-33",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "cm-34",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-35",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-36",
+      "position": "CM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "cm-m2",
+      "position": "CM",
+      "type": "marking",
+      "difficulty": 2
+    },
+    {
+      "id": "cm-m3",
+      "position": "CM",
+      "type": "marking",
+      "difficulty": 3,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "cm-m4",
+      "position": "CM",
+      "type": "marking",
+      "difficulty": 2,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "cm-m5",
+      "position": "CM",
+      "type": "marking",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "cm-m6",
+      "position": "CM",
+      "type": "marking",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "am-01",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-02",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-03",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press",
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-04",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-05",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-06",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-07",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-08",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "am-09",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-10",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "am-11",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-12",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-13",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-14",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press",
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-15",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-16",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "am-17",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-18",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "am-19",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "am-20",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "am-21",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "am-22",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-23",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "am-24",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "am-25",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2,
+      "topics": [
+        "press",
+        "receiving"
+      ]
+    },
+    {
+      "id": "am-26",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1,
+      "topics": [
+        "press"
+      ]
+    },
+    {
+      "id": "am-27",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-28",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-29",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-30",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-31",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-32",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-33",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-34",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "am-35",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 2
+    },
+    {
+      "id": "am-36",
+      "position": "AM",
+      "type": "decision",
+      "difficulty": 1
+    },
+    {
+      "id": "am-m1",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 1
+    },
+    {
+      "id": "am-m2",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 1,
+      "topics": [
+        "cross"
+      ]
+    },
+    {
+      "id": "am-m3",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 1
+    },
+    {
+      "id": "am-m4",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 1
+    },
+    {
+      "id": "am-m5",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 3,
+      "topics": [
+        "transition"
+      ]
+    },
+    {
+      "id": "am-m6",
+      "position": "AM",
+      "type": "marking",
+      "difficulty": 2
     }
   ]
 }
