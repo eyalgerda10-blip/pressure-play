@@ -1,0 +1,149 @@
+{
+ "WG.in": {
+  "file": "robben.jpg",
+  "author": "rayand",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Arjen_Robben_(cropped).jpg"
+ },
+ "WG.line": {
+  "file": "bale.jpg",
+  "author": "Pablo Morquecho",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Gareth_Bale_RM.jpg"
+ },
+ "WG.magic": {
+  "file": "ronaldinho.jpg",
+  "author": "Reto Stauffer, www.hopp-schwiiz.ch",
+  "license": "CC BY-SA 2.0 DE",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Ronaldinho061115.jpg"
+ },
+ "CB.build": {
+  "file": "beckenbauer.jpg",
+  "author": "Anefo / Nationaal Archief",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Krol_(rechts)_en_Beckenbauer_na_afloop,_Bestanddeelnr_927-9333.jpg"
+ },
+ "CB.fight": {
+  "file": "puyol.jpg",
+  "author": "Christopher Johnson",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Carles_Puyol_2011.jpg"
+ },
+ "FB.up": {
+  "file": "cafu.jpg",
+  "author": "Александр Мельников",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Cafu_2007.jpg"
+ },
+ "FB.inside": {
+  "file": "lahm.jpg",
+  "author": "Steindy",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Philipp_Lahm,_Germany_national_football_team_%2801%29.jpg"
+ },
+ "FB.wall": {
+  "file": "cole.jpg",
+  "author": "Tomofumi Kitano",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Ashley_Cole_%28cropped%29.jpg"
+ },
+ "DM.calm": {
+  "file": "busquets.jpg",
+  "author": "Steindy",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Sergio_Busquets_%28Spanien_-_Nationalmannschaft_20091118%29.jpg"
+ },
+ "DM.long": {
+  "file": "pirlo.jpg",
+  "author": "Илья Хохлов",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Andrea_Pirlo_Euro_2012_vs_England_01.jpg"
+ },
+ "DM.shield": {
+  "file": "makelele.jpg",
+  "author": "Mark Freeman",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Claude_Mak%C3%A9l%C3%A9l%C3%A9.jpg"
+ },
+ "CM.tempo": {
+  "file": "xavi.jpg",
+  "author": "Castroquini",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:2012_2013_-_06_Xavi_Hern%C3%A1ndez.jpg"
+ },
+ "CM.box": {
+  "file": "lampard.jpg",
+  "author": "Marc W",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Frank_Lampard_2009.jpg"
+ },
+ "CM.fight": {
+  "file": "gattuso.jpg",
+  "author": "Рыбакова Елена",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Gennaro_Gattuso_2008.jpg"
+ },
+ "AM.carry": {
+  "file": "kaka.jpg",
+  "author": "Reto Stauffer, www.hopp-schwiiz.ch; Wikiscribe",
+  "license": "CC BY-SA 2.0 DE",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Kaka061115_Crop.jpg"
+ },
+ "ST.deep": {
+  "file": "henry.jpg",
+  "author": "wonker",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Thierry_Henry_%286820443721%29.jpg"
+ },
+ "AM.pass": {
+  "file": "ozil.jpg",
+  "author": "Kieran Clarke",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Mesut_Ozil_%2813029289574%29.jpg"
+ },
+ "ST.target": {
+  "file": "drogba.jpg",
+  "author": "rayand",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:DidiFinale12_%28cropped%29.jpg"
+ },
+ "AM.hold": {
+  "file": "zidane.jpg",
+  "author": "David Ruddell",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Zinedine_zidane_wcf_2006.jpg"
+ },
+ "CB.read": {
+  "file": "maldini.jpg",
+  "author": "Рыбакова Елена",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:PaoloMaldini_2008.jpg"
+ },
+ "ST.box": {
+  "file": "inzaghi.jpg",
+  "author": "FantaPedia",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Filippo_Inzaghi_20030528.jpg"
+ }
+}

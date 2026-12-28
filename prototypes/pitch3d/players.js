@@ -1,14 +1,20 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=22';
+import { angleDiff, persist } from './logic.js?v=23';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
-  away: { shirt: 0xc4202a, shorts: 0x17171b, socks: 0xc4202a, num: 0xffffff },
+  away: { shirt: 0xe8702a, shorts: 0x17171b, socks: 0xe8702a, num: 0x17171b },
   gk: { shirt: 0x1f8fc4, shorts: 0x0e3550, socks: 0x1f8fc4, num: 0xffffff },
-  gk2: { shirt: 0xe88a1a, shorts: 0x2a1c08, socks: 0xe88a1a, num: 0x17171b }
+  gk2: { shirt: 0x7a45b8, shorts: 0x2a1840, socks: 0x7a45b8, num: 0xffffff }
 };
 KITS.me = KITS.home;
+// המדים של הליגה. היריב תמיד כתום, כמו באפליקציה
+const PATTERN = ['plain', 'stripes', 'sash', 'halves', 'shoulders'];
+export function dress({ kit, keeper }) {
+  Object.assign(KITS.home, { shirt: kit.c, shorts: kit.shorts, socks: kit.socks, num: kit.num, second: kit.d, plate: kit.plate, pattern: PATTERN.indexOf(kit.p) });
+  Object.assign(KITS.gk, { shirt: keeper, socks: keeper });
+}
 const SKINS = [0xffffff, 0xd9b395, 0xf3dcc8, 0xa87a5c];
 // מהירות טבעית של כל תנועה, במטרים לשנייה
 // איפה בכל תנועה רגל שמאל באמצע הדריכה. בלי זה הליכה וריצה היו בחצי צעד הפוך, והרגליים ביטלו אחת את השנייה במעבר
@@ -50,20 +56,29 @@ function kitMaterial(m, kit, skin, number) {
     uMask: { value: m.mask }, uNum: { value: numbers }, uSkin: { value: new THREE.Color(skin) },
     uShirt: { value: new THREE.Color(kit.shirt) }, uShorts: { value: new THREE.Color(kit.shorts) }, uSocks: { value: new THREE.Color(kit.socks) }, uNumCol: { value: new THREE.Color(kit.num) },
     uGk: { value: kit === KITS.gk || kit === KITS.gk2 ? 1 : 0 },
+    uSecond: { value: new THREE.Color(kit.second ?? kit.shirt) }, uPlate: { value: new THREE.Color(kit.plate ?? kit.shirt) }, uPattern: { value: new THREE.Vector2(kit.pattern ?? 0, kit.plate === undefined ? 0 : 1) },
     uCell: { value: new THREE.Vector2((number - 1) % 8, 3 - ((number - 1) >> 3)) }
   };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     // שוער: כפפות (מעט עבות מהיד) ושרוול ארוך
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGk,aReal; varying vec2 vGk; varying vec3 vReal; uniform float uGk;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGk,aReal; varying vec2 vGk; varying vec3 vReal,vBind; uniform float uGk;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vReal = vec3(aReal, (modelMatrix*vec4(transformed, 1.)).y);')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGk = aGk*uGk; transformed += objectNormal*(vGk.x*1.3 + vGk.y*.35);');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind = position; vGk = aGk*uGk; transformed += objectNormal*(vGk.x*1.3 + vGk.y*.35);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vGk; varying vec3 vReal; uniform sampler2D uMask,uNum; uniform vec3 uSkin,uShirt,uShorts,uSocks,uNumCol; uniform vec2 uCell;`)
+      varying vec2 vGk; varying vec3 vReal,vBind; uniform sampler2D uMask,uNum; uniform vec3 uSkin,uShirt,uShorts,uSocks,uNumCol,uSecond,uPlate; uniform vec2 uCell,uPattern;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       vec3 k = texture2D(uMask, vMapUv).rgb; float cloth = clamp(k.r+k.g+k.b, 0., 1.);
-      vec3 kit = (uShirt*k.r + uShorts*k.g + uSocks*k.b) / max(.001, k.r+k.g+k.b);
+      // דוגמת החולצה לפי המקום על הגוף, בסנטימטרים: x הצידה, z למעלה
+      float px = vBind.x, up = vBind.z, body = 1. - smoothstep(17., 18.5, abs(px)), on = 0., aa = fwidth(px) + .15;
+      if (uPattern.x > 3.5) on = smoothstep(140., 141., up + abs(px)*.16);
+      else if (uPattern.x > 2.5) on = smoothstep(-aa, aa, -px);
+      else if (uPattern.x > 1.5) { float d = abs(px*.8 - (up - 108.)*.62); on = (1. - smoothstep(4.6, 4.6 + aa, d))*body; }
+      else if (uPattern.x > .5) on = (1. - smoothstep(2.1, 2.1 + aa, abs(mod(px + 4.2, 8.4) - 4.2)))*body;
+      vec3 shirt = mix(uShirt, uSecond, on);
+      vec3 kit = (shirt*k.r + uShorts*k.g + uSocks*k.b) / max(.001, k.r+k.g+k.b);
       vec2 n = -(vMapUv - vec2(.5, .715)) / vec2(.19, .19) + .5;   // המספר על הגב, הפוך בטקסטורה
+      vec2 pl = abs(n - .5); if (uPattern.y > .5) kit = mix(kit, uPlate, (1. - smoothstep(.36, .38, pl.x))*(1. - smoothstep(.4, .42, pl.y))*k.r);
       if (n.x>0. && n.x<1. && n.y>0. && n.y<1.) kit = mix(kit, uNumCol, texture2D(uNum, (n + uCell)/vec2(8.,4.)).a * k.r);
       diffuseColor.rgb = mix(diffuseColor.rgb*uSkin, kit*.93, cloth);
       diffuseColor.rgb = mix(diffuseColor.rgb, uShirt*.9, smoothstep(.4,.6,vGk.y));

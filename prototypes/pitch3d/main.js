@@ -1,8 +1,9 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three-lite.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=22';
-import { loadPlayers, loadCrowd, loadTurf, lit, Player, CONTACT, BALL } from './players.js?v=22';
-import { buildStadium, groundShadows, effects } from './stadium.js?v=22';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=23';
+import { loadPlayers, loadCrowd, loadTurf, dress, lit, Player, CONTACT, BALL } from './players.js?v=23';
+import { buildStadium, groundShadows, effects } from './stadium.js?v=23';
+import { league } from './club.js?v=23';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -24,8 +25,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const cam = new THREE.PerspectiveCamera(50, 2, .1, 400);
 cam.rotation.order = 'YXZ';
 // אורות איצטדיון: אור רך מכל הצדדים ואלומה אחת שמטילה צל סביב השחקן
-scene.add(new THREE.HemisphereLight(0xd9e6ff, 0x3a4f2c, 1.3));
-const sun = new THREE.DirectionalLight(0xfff3e0, 3.9);
+const club = league(); dress(club);                    // המדים והאצטדיון של הליגה שהשחקן נמצא בה
+scene.add(new THREE.HemisphereLight(club.light.sky, club.light.ground, club.light.amb));
+const sun = new THREE.DirectionalLight(club.light.sun, club.light.power);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 });
 const fill = new THREE.DirectionalLight(0xd4e2ff, 1.05); fill.position.set(40, 40, -30);
@@ -46,7 +48,7 @@ function canvasTex(w, h, draw) {
 
 /* ---------- שחקנים ---------- */
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x06180a, transparent: true, opacity: .3, depthWrite: false });
-const DISC = { home: 0xf4f1e6, away: 0xd8322f, gk: 0x38a3c9, me: 0xffd23f }, discGeo = new THREE.CircleGeometry(1.25, 28);
+const DISC = { home: club.kit.c, away: 0xf08a4b, gk: club.keeper, me: 0xffd23f }, discGeo = new THREE.CircleGeometry(1.25, 28);
 let discs = {};
 // הכדור כבר ברגליים: הגוף מסתובב לאט לכיוון המבט, כדי שבנגיעה לא יצטרך להסתובב בבת אחת
 let facing = null;
@@ -187,7 +189,7 @@ function crowdSound() {
   const s = ac.createBufferSource(); s.buffer = buf.crowd; s.loop = true; s.loopStart = .15; s.loopEnd = 15.65;   // הקובץ ממשיך חצי שנייה אחרי נקודת החיבור
   crowdGain = ac.createGain(); crowdGain.gain.value = 0; s.connect(crowdGain).connect(ac.destination); s.start(0, .15); crowdLevel(crowdWant, .5);
 }
-const crowdLevel = (v, t = .6) => { crowdWant = v; crowdGain?.gain.setTargetAtTime(v, ac.currentTime, t); };
+const crowdLevel = (v, t = .6) => { crowdWant = v; crowdGain?.gain.setTargetAtTime(v * club.loud, ac.currentTime, t); };
 
 /* ---------- מצבים ---------- */
 // רק מהלכים שהתשובה הנכונה בהם היא מסירה, והכדור בדרך אל השחקן
@@ -784,7 +786,7 @@ function setScenario(a) {
   a.entities.filter(e => e.id !== 'ball').forEach((e, i) => {
     const p = players[e.id] = new Player(e.id === 'gkA' ? 'gk2' : e.team, i, e.id === 'me' ? MINE[a.position] || 4 : e.team === 'home' && NUM[e.id] === MINE[a.position] ? 14 : NUM[e.id] || (e.team === 'away' ? [2, 9, 11, 6, 7, 17, 8, 10, 4, 3, 5, 14][away++ % 12] : 12 + i));
     scene.add(p.g);
-    const d = discs[e.id] = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: e.id === 'gkA' ? 0xe88a1a : DISC[e.team], toneMapped: false })); d.rotation.x = -Math.PI / 2; d.visible = false; scene.add(d);
+    const d = discs[e.id] = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: e.id === 'gkA' ? 0x7a45b8 : DISC[e.team], toneMapped: false })); d.rotation.x = -Math.PI / 2; d.visible = false; scene.add(d);
     if (e.id !== 'me') rings[e.id] = ring(.85, 0xffd23f);
   });
   sc = a;
@@ -797,12 +799,12 @@ async function load() {
   const crowd = loadCrowd(), turf = loadTurf(); crowd.catch(() => {}); turf.catch(() => {});
   const [a, b] = await Promise.all([only.startsWith('p3-') ? null : file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), Promise.race([document.fonts.load('400 42px "Secular One"').catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]),
     // המהלכים שנכתבו לתלת ממד (נבנה ב-tools/build-plays.mjs). אם הקובץ לא הגיע, משחקים בששת הראשונים
-    get('./plays.json?v=22').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
+    get('./plays.json?v=23').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
       p?.plays.forEach(x => { files[x.id] = Promise.resolve(x); if (!PASSES.includes(x.id)) PASSES.push(x.id); });
       return Promise.all([a || file(PASSES.includes(only) ? only : 'cb-01'), { ...b, ...p?.text.he }]);
     });
   if (a.type !== 'decision') throw new Error('only decision scenarios');
-  T_ = b; stadium = buildStadium(scene, renderer, await crowd, await turf); setScenario(a); lighten();
+  T_ = b; stadium = buildStadium(scene, renderer, await crowd, await turf, club); setScenario(a); lighten();
   // הכרטיס הגרפי מכין את הכול ברקע לפני הציור הראשון, כדי שהמסך לא ייתקע
   await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(ok => setTimeout(ok, 5000))]); ready = true; loadSounds();
   loading.tick = null; window.__ready = true; $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;
