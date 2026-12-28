@@ -45,14 +45,14 @@ addEventListener("error", function(e){
 </script>
 <!-- כל הקבצים יוצאים לדרך ביחד, במקום לחכות אחד לשני. הכתובות חייבות להיות זהות לאלה שבקוד -->
 <link rel="modulepreload" href="lib/three-lite.min.js">
-<link rel="modulepreload" href="logic.js?v=21">
-<link rel="modulepreload" href="players.js?v=21">
-<link rel="modulepreload" href="stadium.js?v=21">
+<link rel="modulepreload" href="logic.js?v=22">
+<link rel="modulepreload" href="players.js?v=22">
+<link rel="modulepreload" href="stadium.js?v=22">
 <link rel="preload" as="fetch" crossorigin href="assets/p1-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/p2-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/heads-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/real.json">
-<link rel="preload" as="fetch" crossorigin href="plays.json?v=21">
+<link rel="preload" as="fetch" crossorigin href="plays.json?v=22">
 <link rel="preload" as="fetch" crossorigin href="../../content/i18n/he.json">
 <link rel="preload" as="image" crossorigin href="assets/p1_body.webp">
 <link rel="preload" as="image" crossorigin href="assets/p1_mask.webp">
@@ -64,6 +64,7 @@ addEventListener("error", function(e){
 <link rel="preload" as="image" crossorigin href="assets/p2_head.webp">
 <link rel="preload" as="image" crossorigin href="assets/p2_hair.webp">
 <link rel="preload" as="image" crossorigin href="assets/crowd.webp">
+<link rel="preload" as="image" crossorigin href="assets/turf.webp">
 <link rel="preload" as="image" crossorigin href="assets/h12_head.webp">
 <link rel="preload" as="image" crossorigin href="assets/h16_head.webp">
 <link rel="preload" as="image" crossorigin href="assets/h20_head.webp">
@@ -185,6 +186,6 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   </section>
   <button id="menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
-<script type="module" src="main.js?v=21"></script>
+<script type="module" src="main.js?v=22"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three-lite.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=21';
-import { loadPlayers, loadCrowd, Player, CONTACT, BALL } from './players.js?v=21';
-import { buildStadium, groundShadows, effects } from './stadium.js?v=21';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=22';
+import { loadPlayers, loadCrowd, loadTurf, lit, Player, CONTACT, BALL } from './players.js?v=22';
+import { buildStadium, groundShadows, effects } from './stadium.js?v=22';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -73,19 +73,19 @@ function pose(id, p, dt, ballP) {
   discs[id].position.set(X(p), 2.4, Z(p));
 }
 
-const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(.12, 24, 16), new THREE.MeshLambertMaterial({
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(.12, 32, 22), lit(new THREE.MeshLambertMaterial({
   // כדור קלאסי: 12 מחומשים שחורים ותפרים ביניהם
-  map: canvasTex(256, 128, (g, w, h) => {
+  map: canvasTex(512, 256, (g, w, h) => {
     const F = (1 + Math.sqrt(5)) / 2, n = Math.hypot(1, F), V = []; for (const a of [-1, 1]) for (const b of [-F, F]) V.push([0, a / n, b / n], [a / n, b / n, 0], [b / n, 0, a / n]);
     const d = g.createImageData(w, h);
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
       const th = (y + .5) / h * Math.PI, ph = (x + .5) / w * 2 * Math.PI, p = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; let a = 0, b = 0;
       for (const v of V) { const k = p[0] * v[0] + p[1] * v[1] + p[2] * v[2]; if (k > a) { b = a; a = k; } else if (k > b) b = k; }
-      const c = a > .935 ? 26 : a - b < .012 ? 150 : 246; d.data[i] = d.data[i + 1] = d.data[i + 2] = c; d.data[i + 3] = 255;
+      const e = Math.min(1, Math.abs(a - .93) / .006), m = Math.min(1, (a - b) / .016), dirt = 1 - .07 * Math.max(0, Math.sin(p[0] * 9 + p[1] * 5) * Math.sin(p[2] * 7)), c = (a > .93 ? 24 : 232 * (.62 + .38 * m)) * (.7 + .3 * e) * dirt; d.data[i] = d.data[i + 1] = d.data[i + 2] = c; d.data[i + 3] = 255;
     }
     g.putImageData(d, 0, 0);
   })
-}));
+})));
 const ballBlob = new THREE.Mesh(new THREE.CircleGeometry(.17, 16), blobMat); ballBlob.rotation.x = -Math.PI / 2;
 ballMesh.castShadow = true;
 scene.add(ballMesh, ballBlob);
@@ -794,15 +794,15 @@ function setScenario(a) {
 }
 async function load() {
   layout(); loading.done = 0; loading.tick = n => { $('title').textContent = `טוען… ${Math.min(99, Math.round(n / 25 * 100))}%`; };
-  const crowd = loadCrowd(); crowd.catch(() => {});
+  const crowd = loadCrowd(), turf = loadTurf(); crowd.catch(() => {}); turf.catch(() => {});
   const [a, b] = await Promise.all([only.startsWith('p3-') ? null : file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), Promise.race([document.fonts.load('400 42px "Secular One"').catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]),
     // המהלכים שנכתבו לתלת ממד (נבנה ב-tools/build-plays.mjs). אם הקובץ לא הגיע, משחקים בששת הראשונים
-    get('./plays.json?v=21').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
+    get('./plays.json?v=22').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
       p?.plays.forEach(x => { files[x.id] = Promise.resolve(x); if (!PASSES.includes(x.id)) PASSES.push(x.id); });
       return Promise.all([a || file(PASSES.includes(only) ? only : 'cb-01'), { ...b, ...p?.text.he }]);
     });
   if (a.type !== 'decision') throw new Error('only decision scenarios');
-  T_ = b; stadium = buildStadium(scene, renderer, await crowd); setScenario(a); lighten();
+  T_ = b; stadium = buildStadium(scene, renderer, await crowd, await turf); setScenario(a); lighten();
   // הכרטיס הגרפי מכין את הכול ברקע לפני הציור הראשון, כדי שהמסך לא ייתקע
   await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(ok => setTimeout(ok, 5000))]); ready = true; loadSounds();
   loading.tick = null; window.__ready = true; $('title').textContent = GAMES.pass.name; pick('pass'); $('go').disabled = false;

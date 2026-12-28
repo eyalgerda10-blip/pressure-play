@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=21';
+import { angleDiff, persist } from './logic.js?v=22';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -39,10 +39,10 @@ const RIM = `vec3 V = normalize(vViewPosition); float rough = ROUGH, rim = pow(1
     outgoingLight += directionalLights[0].color*clamp(nl, 0., 1.)*sunny*open*min(3., a2/(d*d*lh*lh*(rough*4. + 2.)))*SHINE;
     outgoingLight += diffuseColor.rgb*vec3(.2,.055,.025)*SKIN*smoothstep(-.35, .1, nl)*(1. - smoothstep(.1, .55, nl))*open;
   #endif
-  outgoingLight += (diffuseColor.rgb*.75 + .05)*vec3(.86,.94,1.)*rim*(.45 + .55*normal.y)*open;
+  outgoingLight += (diffuseColor.rgb*.8 + .022)*vec3(.86,.94,1.)*rim*(.45 + .55*normal.y)*open;
   #include <opaque_fragment>`;
 const finish = (rough, shine, skin, open) => RIM.replace('ROUGH', rough).replace('SHINE', shine).replace('SKIN', skin).replace('OPEN', open);
-const lit = (mat, hair) => { mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', hair ? finish('.6', '.03', '0.', '1.') : finish('.52', '.035', '1.', '1.')); }; mat.customProgramCacheKey = () => hair ? 'hair' : 'skin'; return mat; };
+export const lit = (mat, hair) => { mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', hair ? finish('.6', '.03', '0.', '1.') : finish('.6', '.018', '1.', '1.')); }; mat.customProgramCacheKey = () => hair ? 'hair' : 'skin'; return mat; };
 
 function kitMaterial(m, kit, skin, number) {
   const mat = new THREE.MeshLambertMaterial({ map: m.body, normalMap: m.normal, normalScale: new THREE.Vector2(1.5, 1.5) });
@@ -387,4 +387,5 @@ const KICK = { keys: [[0, 0, 0, 0, 0, 0], [.2, -.6, -1.35, -.05, .8, .3], [CONTA
 
 // הקהל: תמונה מוכנה של אותן דמויות (tools/crowd.js)
 export const CROWD_COLS = 16;
+export const loadTurf = () => persist('turf.webp', async x => { const t = await new THREE.TextureLoader().loadAsync('./assets/turf.webp' + x); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; });
 export const loadCrowd = () => persist('crowd.webp', async x => { const t = await new THREE.TextureLoader().loadAsync('./assets/crowd.webp' + x); t.colorSpace = THREE.SRGBColorSpace; return t; });

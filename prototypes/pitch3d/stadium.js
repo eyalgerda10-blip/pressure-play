@@ -1,6 +1,6 @@
 import * as THREE from './lib/three-lite.min.js';
-import { W, L } from './logic.js?v=21';
-import { CROWD_COLS } from './players.js?v=21';
+import { W, L } from './logic.js?v=22';
+import { CROWD_COLS } from './players.js?v=22';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -36,37 +36,25 @@ function noiseTex() {
   const c = canvas(128, 128, g => { const d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = Math.random() * 256; d.data[i + 1] = Math.random() * 256; d.data[i + 2] = Math.random() * 256; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); });
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
-function bladesTex() {
-  const N = 512, c = canvas(N, N, g => {
-    g.fillStyle = '#4c4c4c'; g.fillRect(0, 0, N, N); g.lineCap = 'round';
-    for (let k = 0; k < 9; k++) for (const w of [1, 1.8]) {      // משכבה תחתונה כהה לעליונה בהירה. ציור אחד לכל גוון, כדי שהטעינה תהיה מהירה
-      const v = 62 + k * 17; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = w; g.beginPath();
-      for (let i = 0; i < 620; i++) {
-        const x = Math.random() * N, y = Math.random() * N, a = Math.random() * 6.283, l = 6 + Math.random() * 15, dx = Math.cos(a) * l, dy = Math.sin(a) * l;
-        for (const ox of x < 24 ? [0, N] : x > N - 24 ? [0, -N] : [0]) for (const oy of y < 24 ? [0, N] : y > N - 24 ? [0, -N] : [0]) { g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + dx * .5 - dy * .18, y + oy + dy * .5 + dx * .18, x + ox + dx, y + oy + dy); }
-      }
-      g.stroke();
-    }
-  });
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
-}
 // הדשא והקווים מחושבים לכל פיקסל ולא מצוירים בתמונה, לכן הם חדים מכל מרחק
 const GRASS = `
   vec2 fp = fwidth(vP) + 1e-4, q = abs(vP); float e = ${(L / 2).toFixed(1)} - q.y;
   vec3 n1 = texture2D(uNoise, vP/900.).rgb, n2 = texture2D(uNoise, vP.yx/210. + .37).rgb, n3 = texture2D(uNoise, vP/47. + .11).rgb;
   float dist = length(vViewPosition), near = 1. - smoothstep(9., 42., dist);
-  float g1 = texture2D(uBlades, vP/.83).r, g2 = texture2D(uBlades, mat2(.8,.6,-.6,.8)*vP/1.9).r, g3 = texture2D(uNoise, mat2(.6,-.8,.8,.6)*vP/19.).g;
+  vec3 pA = texture2D(uTurf, vP/uTile).rgb, pB = texture2D(uTurf, mat2(.76,.65,-.65,.76)*vP/(uTile*1.43) + .31).rgb;
+  vec3 photo = mix(pA, pB, .25 + .5*smoothstep(.35, .65, n3.b));
+  float g1 = dot(photo, vec3(.35,.55,.1)), g2 = dot(pB, vec3(.35,.55,.1));
   // פסי כיסוח: העלים שוכבים פעם לכאן ופעם לשם, ולכן הפס מתבהר או מתכהה לפי הכיוון שממנו מסתכלים
-  float sy = (vP.y + ${(L / 2).toFixed(1)})/5.25 + (n3.r - .5)*.05, st = abs(fract(sy*.5) - .5)*2. - .5, sw = max(.015, fp.y/5.25);
+  float sy = (vP.y + ${(L / 2).toFixed(1)})/5.25 + (n3.r - .5)*.022, st = abs(fract(sy*.5) - .5)*2. - .5, sw = max(.035, fp.y/5.25);
   float lean = smoothstep(-sw, sw, st)*2. - 1.;
   vec3 toCam = normalize(cameraPosition - vec3(vP.x, 0., vP.y));
   float stripe = lean*(.12 + .045*toCam.z);
-  float blade = mix(.5, g1, near);
-  float shade = (.6 + blade*.62 + (g2 - .45)*.5 + (g3 - .5)*.12)*(1. + stripe)*(.93 + (n2.r*.55 + n1.r*.45)*.2);
-  vec3 grass = mix(vec3(.04,.092,.02), vec3(.068,.115,.027), clamp(n2.g*.55 + n3.g*.3 + (blade - .5)*.5, 0., 1.))*shade;
+  float blade = mix(.5, clamp(g1*3.6, 0., 1.), near);
+  vec3 real = pow(photo/vec3(.076,.116,.029), vec3(.72));
+  vec3 grass = mix(vec3(.042,.092,.019), vec3(.064,.114,.026), clamp(n2.g*.55 + n3.g*.45, 0., 1.))*mix(vec3(1.), real, .4 + .6*near)*(1. + stripe)*(.92 + (n2.r*.55 + n1.r*.45)*.2);
   // שחיקה ליד השערים, בנקודות הפנדל ובאמצע
   float worn = max(max(exp(-dot(vec2(q.x*.24, max(0., e - .6)*.42), vec2(q.x*.24, max(0., e - .6)*.42))), exp(-pow(length(vec2(q.x, e - 11.))*.9, 2.))*.8), exp(-dot(vP, vP)*.12)*.55);
-  worn *= smoothstep(.3, .8, n3.b*.6 + g2*.75);
+  worn *= smoothstep(.3, .8, n3.b*.6 + g2*2.6);
   grass = mix(grass, vec3(.125,.112,.045)*(.65 + blade*.7), worn*.5);
   // קווים: x קווי אורך, y קווי רוחב
   float hw = .06, ln = 0.;
@@ -82,12 +70,13 @@ const GRASS = `
   grass = mix(grass, vec3(.62,.64,.58)*(.72 + blade*.5), ln*(.9 - worn*.35));
   grass *= 1.08 - .3*smoothstep(.45, 1.35, length(vP/vec2(${(W / 2 + 6).toFixed(1)}, ${(L / 2 + 6).toFixed(1)})));
   diffuseColor.rgb = grass;`;
-function pitch(scene) {
-  const M = 9, mat = new THREE.MeshLambertMaterial({ color: 0xffffff }), blades = bladesTex(), noise = noiseTex(); mat.userData.blades = blades;
+const TILE = .95;
+function pitch(scene, turf) {
+  const M = 9, mat = new THREE.MeshLambertMaterial({ color: 0xffffff }), noise = noiseTex(); mat.userData.blades = turf;
   mat.onBeforeCompile = s => {
-    s.uniforms.uBlades = { value: blades }; s.uniforms.uNoise = { value: noise };
+    s.uniforms.uNoise = { value: noise }; s.uniforms.uTurf = { value: turf }; s.uniforms.uTile = { value: TILE };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec2(position.x, -position.y);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBlades,uNoise; varying vec2 vP;').replace('#include <map_fragment>', GRASS);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise,uTurf; uniform float uTile; varying vec2 vP;').replace('#include <map_fragment>', GRASS);
   };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * M, L + 2 * M), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m);
   const track = new THREE.Mesh(new THREE.PlaneGeometry(260, 300), new THREE.MeshLambertMaterial({ color: 0x23282c })); track.rotation.x = -Math.PI / 2; track.position.y = -.05; scene.add(track);
@@ -134,13 +123,13 @@ function goals(scene) {
   }
 }
 
-export function buildStadium(scene, renderer, crowdTex) {
+export function buildStadium(scene, renderer, crowdTex, turf) {
   scene.background = tex(canvas(4, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#060b18'); q.addColorStop(.6, '#14233f'); q.addColorStop(1, '#30486b'); g.fillStyle = q; g.fillRect(0, 0, w, h); }), renderer);
-  pitch(scene); goals(scene);
+  pitch(scene, turf); goals(scene);
   const path = ringPath(W / 2 + 8, L / 2 + 8.5, 13), len = path.at(-1).s;
   const mesh = (a, b, mat, u) => { const m = new THREE.Mesh(ribbon(path, a, b, u), mat); scene.add(m); return m; };
   const lam = (c, e = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e, side: THREE.DoubleSide });
-  const seat = tex(canvas(64, 64, g => { g.fillStyle = '#2c343b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1b5a40'; g.fillRect(6, 14, 52, 34); }), renderer);
+  const seat = tex(canvas(64, 64, g => { g.fillStyle = '#2c343b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#183f30'; g.fillRect(8, 16, 48, 30); }), renderer);
   seat.wrapS = seat.wrapT = THREE.RepeatWrapping;
   const T1 = [[.6, 1.1], [14.6, 8.8], 16], T2 = [[15.4, 12.2], [31.4, 24.2], 18];
   for (const [a, b, rows] of [T1, T2]) { const t = seat.clone(); t.repeat.set(1, rows); mesh(a, b, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }), .62); }
@@ -184,13 +173,13 @@ export function buildStadium(scene, renderer, crowdTex) {
   geo.instanceCount = cell.length / 2;
   const mat = new THREE.ShaderMaterial({
     uniforms: { uMap: { value: crowdTex }, uT: { value: 0 }, uJoy: { value: 0 } }, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 aOff; attribute vec2 aDir,aCell; uniform float uT,uJoy; varying vec2 vUv; varying float vL,vH;
+    vertexShader: `attribute vec3 aOff; attribute vec2 aDir,aCell; uniform float uT,uJoy; varying vec2 vUv; varying float vL,vH; varying vec3 vT;
       void main(){ float up = step(aCell.y, uJoy*.85+.03); float bob = up*abs(sin(uT*6.+aCell.y*40.))*.22 + sin(uT*1.3+aCell.y*60.)*.02;
       vec3 r = vec3(aDir.y,0.,-aDir.x); vec3 p = aOff + r*position.x*.98 + vec3(0.,position.y*1.5-.12+bob,0.);
-      vUv = vec2((aCell.x+position.x+.5)/${CROWD_COLS}.,(up+position.y)*.5); vL = .26+fract(aCell.y*17.)*.24;
+      vUv = vec2((aCell.x+position.x+.5)/${CROWD_COLS}.,(up+position.y)*.5); vL = (.27+fract(aCell.y*17.)*.3)*(.62+.38*smoothstep(1.,9.,p.y))*(.45+.55*position.y); vT = vec3(fract(aCell.y*31.), fract(aCell.y*53.), fract(aCell.y*71.));
       vec4 mv = viewMatrix*vec4(p,1.); vH = smoothstep(20.,120.,length(mv.xyz))*.5; gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform sampler2D uMap; varying vec2 vUv; varying float vL,vH;
-      void main(){ vec4 c = texture2D(uMap,vUv); if(c.a<.28) discard; gl_FragColor = vec4(mix(c.rgb/max(c.a,.28)*vL, vec3(.055,.085,.12), vH),1.);
+    fragmentShader: `uniform sampler2D uMap; varying vec2 vUv; varying float vL,vH; varying vec3 vT;
+      void main(){ vec4 c = texture2D(uMap,vUv); if(c.a<.28) discard; vec3 k = c.rgb/max(c.a,.28); float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b)); k *= mix(vec3(1.), mix(vec3(.3,.36,.5), vec3(.95,.86,.72), vT.y)*(.5 + .6*vT.z), smoothstep(.35, .6, hi)*(1. - smoothstep(.1, .3, hi - lo))*step(.35, vT.x)); gl_FragColor = vec4(mix(k*vL, vec3(.055,.085,.12), vH),1.);
       #include <colorspace_fragment>
       }`
   });
