@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=18';
+import { angleDiff, persist } from './logic.js?v=19';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },
@@ -157,8 +157,9 @@ export class Player {
   start(kind, dir = 0, spot = null, far = false) { if (kind === 'kick') { this.kt = dir; this.spotAt = spot; this.clip = real && this.speed < 2.4 && !this.keeper ? real.clips[far ? 'long' : 'soft'] : null; this.from = [this.ox, this.oz, dir]; if (this.move?.kind === 'trap') this.move = null; } else this.move = { kind, t: 0, dir }; }
   // הטעיה בגוף: נשען לצד אחד ויוצא לשני. dir = הצד של ההטעיה (1 = ימינה שלו), wait = בעוד כמה שניות
   // bite = זה המגן שנפל בהטעיה: נשען לצד הלא נכון ונתקע רגע. אחרת הרגל גם עוברת מעל הכדור (step)
+  // face = לאן הגוף פונה בזמן מעבר שחקן: לכיוון הריצה הבא, ולא לכדור או ליריב
   sway(dir, wait = 0, bite = false) { this.fake = { dir, t: -wait, bite }; }
-  calm() { this.fake = null; this.still(); this.over = this.move = null; this.shift = 0; this.rig.position.y = 0; this.rig.quaternion.setFromAxisAngle(UP, Math.PI); }
+  calm() { this.fake = this.face = null; this.still(); this.over = this.move = null; this.shift = 0; this.rig.position.y = 0; this.rig.quaternion.setFromAxisAngle(UP, Math.PI); }
   // x,z במטרים; ball כיוון הכדור ברדיאנים
   update(x, z, dt, ball, seen = true, shadow = true, gaze = null) {   // gaze = לאן הראש מסתכל, אם לא לכדור
     if (this.last && dt > 0) this.follow(x, z, Math.min(dt, .1), ball);
@@ -210,22 +211,22 @@ export class Player {
     }
     if (this.move && this.move.kind !== 'trap') return;
     // הראש עוקב אחרי הכדור
-    const to = Math.max(-1.15, Math.min(1.15, angleDiff(gaze ?? ball, this.head)));
+    const to = Math.max(-1.15, Math.min(1.15, angleDiff(this.face ?? gaze ?? ball, this.head)));
     this.look += (to - this.look) * Math.min(1, dt * 6);
     this.turn('Bip01_Neck', UP, -this.look * .4); this.turn('Bip01_Head', UP, -this.look * .5);
     if (this.kt >= 0) this.swing(dt);
   }
   dodge(dt) {
     const f = this.fake; if (!f) return 0; f.t += dt; if (f.t > .8) { this.fake = null; return 0; } if (f.t < 0) return 0; if (f.bite) return Math.sin(Math.min(1, f.t / .8) * Math.PI) * .2 * f.dir;
-    const a = f.t < .32 ? Math.sin(f.t / .32 * Math.PI) * .2 : -Math.sin((f.t - .32) / .48 * Math.PI) * .2; f.now = a * f.dir; return f.now;
+    const a = f.t < .32 ? Math.sin(f.t / .32 * Math.PI) * .13 : -Math.sin((f.t - .32) / .48 * Math.PI) * .05; f.now = a * f.dir; return f.now;
   }
   // מספרת: הרגל מקיפה את הכדור מבפנים החוצה, הכתף יורדת לאותו צד, נוחתים עליה ודוחפים את הכדור עם הרגל השנייה לצד ההפוך
   step(f) {
-    const t = f.t, e = ease2(t / .09) * (1 - ease2((t - .56) / .2)); if (e <= 0) return;
+    const t = f.t, e = ease2(t / .09) * (1 - ease2((t - .4) / .16)); if (e <= 0) return;
     const c = Math.cos(this.head), s = Math.sin(this.head), right = new THREE.Vector3(c, 0, s), fwd = new THREE.Vector3(s, 0, -c), y = .1 * this.rig.scale.y * 100;
     const a = f.dir > 0 ? 'R' : 'L', b = a === 'R' ? 'L' : 'R', at = (K, u) => { let i = 1; while (i < K.length - 1 && u > K[i][0]) i++; const p = K[i - 1], q = K[i], k = ease2((u - p[0]) / (q[0] - p[0])); return p.slice(1).map((v, j) => v + (q[j + 1] - v) * k); };
     const spot = ([z, x, h]) => new THREE.Vector3(this.g.position.x + right.x * x * f.dir + fwd.x * z, y + h, this.g.position.z + right.z * x * f.dir + fwd.z * z);
-    this.rig.position.y -= .09 * e; this.g.updateMatrixWorld(true);
+    this.rig.position.y -= .07 * e; this.g.updateMatrixWorld(true);
     const lean = t < .34 ? Math.sin(t / .34 * Math.PI / 2) : Math.cos(Math.min(1, (t - .34) / .3) * Math.PI);
     this.turn('Bip01_Spine', UP, -f.dir * lean * .28 * e); this.turn('Bip01_Spine1', fwd, f.dir * lean * .16 * e); this.turn('Bip01_Spine1', right, -.16 * e);
     this.turn('Bip01_L_UpperArm', fwd, -.55 * e); this.turn('Bip01_R_UpperArm', fwd, .55 * e);
@@ -251,12 +252,13 @@ export class Player {
     this.ax += (ax - this.ax) * q; this.az += (az - this.az) * q;
     // לאט: הפנים לכדור והרגליים הולכות הצידה או אחורה. מהר: מסתובבים לכיוון הריצה
     const dir = Math.atan2(this.vx, -this.vz), off = angleDiff(dir, ball), run = v > (this.fast ? 2 : 2.7) || (v > 1.1 && Math.abs(off) < .7); this.fast = run;
-    const want = this.aim !== null && this.kt >= 0 ? this.aim : run ? dir : ball, d = angleDiff(want, this.head);
+    const want = this.aim !== null && this.kt >= 0 ? this.aim : this.face ?? (run ? dir : ball), d = angleDiff(want, this.head);
     const rate = (this.kt >= 0 ? Math.max(-7.5, Math.min(7.5, d * 14)) : Math.max(-6, Math.min(6, d * 7))); this.turned += (rate - this.turned) * (1 - Math.exp(-dt * 14)); if (this.move?.kind === 'dive') this.turned = 0; if (this.fake?.bite && this.fake.t > 0 && this.fake.t < .5) this.turned = Math.max(-.8, Math.min(.8, this.turned)); this.head += this.turned * dt;
     const rel = v > .3 ? angleDiff(dir, this.head) : 0; this.back = v > .3 && Math.abs(rel) > (this.back ? 1.45 : 1.75);
     const to = Math.max(-1.35, Math.min(1.35, this.back ? angleDiff(rel, Math.PI) : rel)); this.legs += (to - this.legs) * (1 - Math.exp(-dt * 9));
+    const SIDE = this.face == null ? .2 : .1;   // בחיתוך אחרי מעבר הגוף נשאר מאוזן
     const c = Math.cos(this.head), s = Math.sin(this.head), fa = this.ax * s - this.az * c, sa = this.ax * c + this.az * s, e = 1 - Math.exp(-dt * 8);
-    this.lean += (Math.max(-.2, Math.min(.26, fa * .022 + (this.back ? 0 : v * .012))) - this.lean) * e; this.side += (Math.max(-.2, Math.min(.2, sa * .02)) - this.side) * e;
+    this.lean += (Math.max(-.2, Math.min(.26, fa * .022 + (this.back ? 0 : v * .012))) - this.lean) * e; this.side += (Math.max(-SIDE, Math.min(SIDE, sa * .02)) - this.side) * e;
   }
   // עמידה ערנית: ברכיים כפופות, גוף קצת קדימה, ידיים מוכנות. כף רגל שעל הדשא נשארת במקום, וצעד קטן כשצריך
   stance(dt, slow, far, ball) {
@@ -365,7 +367,7 @@ const SIDES = [['L', 1], ['R', -1]];
 export const CONTACT = .3, BALL = [.55, .12];   // הרגל פוגשת את הכדור אחרי CONTACT שניות. BALL: איפה הכדור ברגליים, קדימה וימינה
 const KICKED = CONTACT + .8;
 // שנייה, קדימה, הצידה (פלוס = לצד ההטעיה), גובה
-const STEPOVER = [[0, .1, .14, .03], [.09, .34, -.08, .12], [.18, .76, .06, .16], [.27, .6, .42, .1], [.34, .34, .46, 0], [.8, .34, .46, 0]], PUSH = [[0, .22, -.12, 0], [.32, .22, -.12, 0], [.4, .3, -.1, .08], [.5, .62, -.34, .05], [.62, .3, -.3, .05], [.8, .2, -.14, 0]];
+const STEPOVER = [[0, .1, .14, .03], [.09, .34, -.08, .12], [.18, .6, .06, .15], [.27, .5, .38, .1], [.34, .34, .46, 0], [.8, .34, .46, 0]], PUSH = [[0, .22, -.12, 0], [.32, .22, -.12, 0], [.4, .3, -.1, .08], [.5, .62, -.34, .05], [.62, .3, -.3, .05], [.8, .2, -.14, 0]];
 // שנייה, ירך, ברך, גב, ידיים, סיבוב אגן
 const KICK = { keys: [[0, 0, 0, 0, 0, 0], [.2, -.6, -1.35, -.05, .8, .3], [CONTACT, .3, -.3, -.12, 1, -.1], [.44, .95, -.12, -.1, .8, -.35], [.62, .45, -.45, -.03, .35, -.12], [.75, 0, 0, 0, 0, 0]],
   at(t) { const K = this.keys; let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const a = K[i - 1], b = K[i], k = ease2((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * k); } };

@@ -1,8 +1,8 @@
 // ה-v בכתובות: מעלים אותו בכל פרסום, בכל הקבצים יחד, כדי שהדפדפן לא יישאר עם גרסה ישנה
 import * as THREE from './lib/three-lite.min.js';
-import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=18';
-import { loadPlayers, loadCrowd, Player, CONTACT, BALL } from './players.js?v=18';
-import { buildStadium, groundShadows } from './stadium.js?v=18';
+import { W, L, Play, Scan, bearing, angleDiff, meters, passOutcome, mirror, swapLR, memoryTargets, aimShot, ballEvents, realPace, persist, loading, moveOutcome, optionOutcome, isMove } from './logic.js?v=19';
+import { loadPlayers, loadCrowd, Player, CONTACT, BALL } from './players.js?v=19';
+import { buildStadium, groundShadows } from './stadium.js?v=19';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), msg = $('msg'), tags = $('tags'), press = $('press');
@@ -518,6 +518,11 @@ function drawAll(get, dt, flight = 0) {
   for (const k in rings) if (rings[k].visible) { const p = players[k].g.position; rings[k].position.set(p.x, .03, p.z); }
 }
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+// הגוף פונה לאן שרצים עוד רגע, כדי שהחיתוך ייראה כמו פנייה ולא כמו מעידה הצידה
+function faceRun() {
+  const o = decided?.outcome, at = u => play.after('me', decideAt, u, o, false);
+  players.me.face = o?.beat && s < o.beat.end ? bearing(at(Math.max(0, s - 40)), at(s + 160)) : null;
+}
 function dribble(b, dt) {
   const p = players.me, hs = Math.sin(p.head), hc = Math.cos(p.head), w = smooth(s / 260), k = ((p.phase - (b.dir > 0 ? .16 : .66)) % 1 + 1) % 1, v = Math.max(0, p.speed - .8);
   const past = Math.exp(-(((s - b.past) / 260) ** 2)) * .35, want = .5 + Math.min(.62, v * .13) * 4 * k * (1 - k) + past, side = .12 + (b.dir * .2 - .12) * w;
@@ -588,6 +593,7 @@ function step(dt, real) {
     drawAll(id => play.live(id, play.T), dt); topCamera(dt);
   } else if (mode === 'after') {
     s += dt * 1000 * Math.max(pace, .8);
+    faceRun();
     const out = decided ? decided.outcome : sc.timeoutOutcome, A = decided ? play.ballTrack(decideAt, out)?.[1]?.[0] || 0 : 0, H = HOLD * 1000 * Math.max(pace, .8), sb = !decided || out.beat || game === 'mark' || A <= H || s >= A ? s : s < H ? 0 : (s - H) * A / (A - H), get = id => play.after(id, decideAt, id === 'ball' ? sb : s, out, !decided);
     while (events.length && s >= events[0].at) { const e = events.shift(); if (e.do !== 'touch') players[e.id].start(e.do, 0, null, !!e.to); if (e.to) { const q = players[e.id], w = bearing(get(e.id), e.to), v = Math.atan2(q.vx, -q.vz); q.aim = q.speed > 2.4 ? v + Math.max(-.8, Math.min(.8, angleDiff(w, v))) : w; }   /* תוך כדי ריצה הגוף לא מסתובב לגמרי */ from(e.id, e.do === 'kick' ? 'kick' : e.do === 'tackle' ? 'slide' : 'touch', 1); }
     if (out.shot && players.gk && !players.gk.move && s + shotSkip(out) > Math.max(out.shot.from + 60, out.shot.to - 560)) { players.gk.start('dive', out.shot.dir); hit('groan', .6); }
@@ -768,7 +774,7 @@ async function load() {
   const crowd = loadCrowd(); crowd.catch(() => {});
   const [a, b] = await Promise.all([only.startsWith('p3-') ? null : file(only && !only.includes('-m') ? only : 'cb-01'), get('../../content/i18n/he.json'), loadPlayers(), Promise.race([document.fonts.load('400 42px "Secular One"').catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]),
     // המהלכים שנכתבו לתלת ממד (נבנה ב-tools/build-plays.mjs). אם הקובץ לא הגיע, משחקים בששת הראשונים
-    get('./plays.json?v=18').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
+    get('./plays.json?v=19').catch(e => { console.warn(e); return null; })]).then(([a, b, , , p]) => {
       p?.plays.forEach(x => { files[x.id] = Promise.resolve(x); if (!PASSES.includes(x.id)) PASSES.push(x.id); });
       return Promise.all([a || file(PASSES.includes(only) ? only : 'cb-01'), { ...b, ...p?.text.he }]);
     });
