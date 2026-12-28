@@ -2045,13 +2045,15 @@ function scanAnswer(k){
   qDone(ok, t("q.scan.w." + a.key));
 }
 
+// מצבים שהתשובה בהם היא ריצה ארוכה עם יריב או אל הכדור: המקום בסוף הריצה לא הגיוני בתמונה שעומדת, אז הם לא ב"איפה אתה עומד?"
+var POS_SKIP = "cb-09 cb-16 cb-18 dm-27 dm-35 dm-m6 fb-17 fb-31 fb-33 fb-35 wg-01 wg-09 wg-14 wg-m1 wg-m2 st-03 st-m3 cm-11 cm-32 cm-m4 cm-m5 am-12 am-15 am-36 am-m5".split(" ");
 function qItems(mode){
   if (mode === "scan") return scanItems();
   var items = [];
   pool.forEach(function(d){
     var c = corOpt(d);
     if (mode === "pos"){
-      var mt = c.outcome.tracks.me; if (!mt) return;
+      var mt = c.outcome.tracks.me; if (!mt || POS_SKIP.indexOf(d.id) >= 0) return;
       var ideal = trackEnd(mt);
       // מצבים שבהם הכדור אצלך לא מתאימים: מזיזים אותך, והכדור היה נשאר לבד
       if (meters(ideal, freezeOf(d, "me")) >= 3 && meters(freezeOf(d, "me"), freezeOf(d, "ball")) >= 3) items.push({d:d, ideal:ideal});
