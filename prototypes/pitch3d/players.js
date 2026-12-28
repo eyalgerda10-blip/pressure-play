@@ -1,6 +1,6 @@
 // דמויות השחקנים. מקור: Microsoft Rocketbox (MIT), המדים נצבעים מחדש לפי קבוצה.
 import * as THREE from './lib/three-lite.min.js';
-import { angleDiff, persist } from './logic.js?v=23';
+import { angleDiff, persist } from './logic.js?v=24';
 
 const KITS = {
   home: { shirt: 0xf4f1e6, shorts: 0x14523a, socks: 0xf4f1e6, num: 0x14523a },

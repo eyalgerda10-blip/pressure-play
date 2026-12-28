@@ -45,14 +45,14 @@ addEventListener("error", function(e){
 </script>
 <!-- כל הקבצים יוצאים לדרך ביחד, במקום לחכות אחד לשני. הכתובות חייבות להיות זהות לאלה שבקוד -->
 <link rel="modulepreload" href="lib/three-lite.min.js">
-<link rel="modulepreload" href="logic.js?v=23">
-<link rel="modulepreload" href="players.js?v=23">
-<link rel="modulepreload" href="stadium.js?v=23">
+<link rel="modulepreload" href="logic.js?v=24">
+<link rel="modulepreload" href="players.js?v=24">
+<link rel="modulepreload" href="stadium.js?v=24">
 <link rel="preload" as="fetch" crossorigin href="assets/p1-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/p2-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/heads-s.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/real.json">
-<link rel="preload" as="fetch" crossorigin href="plays.json?v=23">
+<link rel="preload" as="fetch" crossorigin href="plays.json?v=24">
 <link rel="preload" as="fetch" crossorigin href="../../content/i18n/he.json">
 <link rel="preload" as="image" crossorigin href="assets/p1_body.webp">
 <link rel="preload" as="image" crossorigin href="assets/p1_mask.webp">
@@ -94,6 +94,8 @@ canvas{position:absolute;inset:0;display:block}
 #msg:empty{opacity:0}
 #msg.good{background:var(--marker);color:var(--on)}
 #msg.bad{background:var(--red);color:#fff}
+#msg b{display:block;font-weight:400}
+#msg:has(b){font-size:17px}#msg b{font-size:22px}
 .shout{position:absolute;top:42%;font:400 30px/1 "Secular One",sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .shout.small{top:56%;font-size:20px;color:var(--marker)}
 .shout.l{left:max(20px,env(safe-area-inset-left))}.shout.r{right:max(20px,env(safe-area-inset-right))}
@@ -186,6 +188,6 @@ button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
   </section>
   <button id="menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
-<script type="module" src="main.js?v=23"></script>
+<script type="module" src="main.js?v=24"></script>
 </body>
 </html>
