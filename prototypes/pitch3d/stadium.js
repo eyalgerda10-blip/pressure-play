@@ -1,6 +1,6 @@
 import * as THREE from './lib/three-lite.min.js';
-import { W, L } from './logic.js?v=19';
-import { CROWD_COLS } from './players.js?v=19';
+import { W, L } from './logic.js?v=21';
+import { CROWD_COLS } from './players.js?v=21';
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 function tex(c, renderer) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -204,4 +204,26 @@ export function buildStadium(scene, renderer, crowdTex) {
     scene.traverse(o => { for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData.blades]) if (t && (t.anisotropy > 1 || t.userData.sharp)) { t.userData.sharp ??= t.anisotropy; t.anisotropy = flat ? 1 : t.userData.sharp; t.needsUpdate = true; } });
   };
   return { plain, count: geo.instanceCount, net: shake, update(t, joy) { ripple(t); mat.uniforms.uT.value = t; mat.uniforms.uJoy.value = joy; } };
+}
+
+// תחושת משחק: דשא שניתז מתחת לרגל, ושובל דק אחרי כדור מהיר
+export function effects(scene) {
+  const N = 36, at = new Float32Array(N * 3).fill(-5), tri = new Float32Array(N * 9).fill(-5), v = Array.from({ length: N }, () => [0, 0, 0]), geo = new THREE.BufferGeometry(), slot = new THREE.BufferAttribute(tri, 3); let next = 0;
+  geo.setAttribute('position', slot);
+  const grass = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x4f8636, side: THREE.DoubleSide })); grass.frustumCulled = false;
+  const cone = new THREE.ConeGeometry(.1, 1, 10, 1, true); cone.translate(0, .5, 0);
+  const trail = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); trail.visible = false;
+  scene.add(grass, trail); const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), old = new THREE.Vector3();
+  return {
+    clear() { at.fill(-5); tri.fill(-5); slot.needsUpdate = true; trail.visible = false; },
+    // a = לאן הכדור יצא, power = כמה חזק
+    burst(x, z, a, power) { for (let i = 0; i < 5 + 7 * power; i++) { const j = next++ % N, w = a + (Math.random() - .5) * 1.5, q = (1 + Math.random() * 2) * power; at.set([x, .04, z], j * 3); v[j] = [Math.sin(w) * q, 1 + Math.random() * 2 * power, -Math.cos(w) * q]; } },
+    update(ball, dt, on) {
+      let live = false;
+      for (let j = 0; j < N; j++) if (at[j * 3 + 1] > -4) { live = true; v[j][1] -= 9.8 * dt; for (let i = 0; i < 3; i++) at[j * 3 + i] += v[j][i] * dt; if (at[j * 3 + 1] < 0) at[j * 3 + 1] = -5; }
+      if (live) { for (let j = 0; j < N; j++) for (let k = 0; k < 3; k++) { const a = j + k * 2.1, i = j * 3, o = (j * 3 + k) * 3; tri[o] = at[i] + Math.sin(a) * .045; tri[o + 1] = at[i + 1] + (k === 2 ? .09 : 0); tri[o + 2] = at[i + 2] + Math.cos(a) * .045; } slot.needsUpdate = true; }
+      dir.copy(old).sub(ball); old.copy(ball); const m = dir.length(), sp = dt > 0 ? m / dt : 0, k = on && m < 2.5 ? Math.min(1, Math.max(0, (sp - 12) / 12)) : 0;
+      trail.visible = k > .02; if (trail.visible) { trail.position.copy(ball); trail.quaternion.setFromUnitVectors(up, dir.divideScalar(m)); trail.scale.set(1, .5 + k * 1.7, 1); trail.material.opacity = .1 + k * .26; }
+    }
+  };
 }

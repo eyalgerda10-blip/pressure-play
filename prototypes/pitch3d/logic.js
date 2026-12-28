@@ -84,7 +84,7 @@ export class Play {
   }
   // אחרי מסירה טובה שתי הקבוצות זזות עם הכדור: שלנו עולים, שלהם חוזרים לשער. ככה המהלך ממשיך ולא רק מי שקיבל
   flow(id, d, s, out, isTimeout) {
-    if (s <= 0 || isTimeout || this.marking || out.kind !== 'good' || out.goal || out.shot || out.beat || out.tracks[id] || !out.tracks.ball || ['me', 'ball', 'gk', 'gkA'].includes(id)) return null;
+    if (s <= 0 || isTimeout || this.marking || out.kind !== 'good' || (out.goal && !out.flow) || out.shot || out.beat || out.tracks[id] || !out.tracks.ball || ['me', 'ball', 'gk', 'gkA'].includes(id)) return null;
     if (this.wave?.d !== d || this.wave.out !== out) {
       const H = .04, tr = this.ballTrack(d, out), b0 = tr[0].slice(1), P = [[0, 0]]; let v = [0, 0], q = [0, 0];
       for (let j = 1; j < 260; j++) { const b = at(tr, j * H * 1000 - 200), want = [Math.max(-4, Math.min(4, (b[0] - b0[0]) * W * .3)), Math.max(-24, Math.min(0, (b[1] - b0[1]) * L * .75))]; let g = want.map((x, i) => (x - q[i]) * 1.3); const n = Math.hypot(...g), c = n > 4 ? 4 / n : 1; v = v.map((x, i) => x + (g[i] * c - x) * H / .45); q = q.map((x, i) => x + v[i] * H); P.push(q); }
@@ -102,12 +102,18 @@ export class Play {
       if (id === h.id) return h.pos(u);
       if (id === 'ball') return h.ball(u);
     }
+    if (h.id && id === 'ball' && s > h.at - 250) {
+      const b = this.script(id, d, Math.min(s, h.rest), outcome, isTimeout), p = this.script(h.id, d, s, outcome, isTimeout), gap = meters(b, p);
+      return gap < .5 ? [p[0] + h.side[0] / W, p[1] + h.side[1] / L] : b;
+    }
     if (h.id && id === 'ball' && s > h.rest) return this.script(id, d, h.rest, outcome, isTimeout);
     let end = outcome.tracks[id] && id !== 'ball' && !this.marking ? outcome.tracks[id].at(-1)[0] - this.skip(outcome, isTimeout) : Infinity;
     if (end < Infinity) { this.script(id, d, 0, outcome, isTimeout); end = Math.max(end, this.capped?.t[id]?.end || 0); }
     if (s <= end || (h && id === h.id)) return this.script(id, d, s, outcome, isTimeout);
     return this.onward(id, d, s, Math.max(0, end), h, outcome, isTimeout);
   }
+  // מתי המהלך נגמר: שנייה אחרי שמישהו השתלט על הכדור ואין לו למי למסור. בלי שניות שבהן רק מובילים כדור
+  ends(d, out, isTimeout) { if (out.goal) return Math.min(out.durationMs, out.goal.to + 850); const h = this.keep(d, out, isTimeout); return h.id ? Math.min(out.durationMs, Math.max(h.at, h.rest) + 1000) : out.durationMs; }
   skip(outcome, isTimeout) { return isTimeout ? (outcome.tracks[this.presser]?.[1]?.[0] || 0) : 0; }
   // המסלול הכתוב נגמר: מי שצמוד לבעל הכדור ממשיך איתו, והשאר מאטים בהדרגה ולא קופאים
   onward(id, d, s, end, h, out, isTimeout) {
@@ -159,14 +165,16 @@ export class Play {
       const sp = Math.hypot(vx, vy), c = A[j - 1], ga = angleDiff(sp > 1 ? Math.atan2(vy, vx) : Math.atan2(dir[1], dir[0]), c); A.push(c + Math.max(-6, Math.min(6, ga * 7)) * H * soft(t / .3));
     }
     const pos = u => { const k = Math.max(0, Math.min(N - 1e-6, u / H)), a = Math.floor(k), f = k - a; return [P[a][0] + (P[a + 1][0] - P[a][0]) * f, P[a][1] + (P[a + 1][1] - P[a][1]) * f]; };
-    // הכדור: נשאר ליד הרגל בסיבוב, ואז נגיעה קדימה כל שני צעדים
-    const back = [b0[0] - p0[0], b0[1] - p0[1]];
+    // הכדור: נבלם על הרגל ומתגלגל ממנה קצת (cushion), נשאר ליד הרגל בסיבוב, ואז נגיעה קדימה כל שני צעדים
+    // הכדור נעצר על הרגל שיצאה אליו, חצי מטר מהגוף בצד שממנו הוא בא, ולא נכנס לתוך הגוף
+    const c0 = m(tr[i - 1].slice(1)), cd = Math.hypot(c0[0] - p0[0], c0[1] - p0[1]) || 1, side = [(c0[0] - p0[0]) / cd * .5, (c0[1] - p0[1]) / cd * .5];
+    const back = Math.hypot(b0[0] - p0[0], b0[1] - p0[1]) < .5 ? side : [b0[0] - p0[0], b0[1] - p0[1]];
     const ball = u => {
       const p = pos(u), q = pos(u + .04), sp = Math.hypot(q[0] - p[0], q[1] - p[1]) / .04, k = Math.max(0, Math.min(N - 1e-6, u / H)), a = A[Math.floor(k)] + (A[Math.floor(k) + 1] - A[Math.floor(k)]) * (k % 1);
-      const beat = ((u - .5) / .62 % 1 + 1) % 1, push = u > .5 ? Math.sin(beat * Math.PI) * Math.min(1, (u - .5) / .4) * Math.max(0, sp - 1) * .15 : 0, g = .5 + push, w = 1 - soft(u / .3);
+      const beat = ((u - .5) / .62 % 1 + 1) % 1, cushion = u < .6 ? .3 * Math.sin(u / .6 * Math.PI) : 0, push = u > .5 ? Math.sin(beat * Math.PI) * Math.min(1, (u - .5) / .4) * Math.max(0, sp - 1) * .15 : 0, g = .5 + push + cushion, w = 1 - soft(u / .3);
       return [(p[0] + Math.cos(a) * g * (1 - w) + back[0] * w) / W, (p[1] + Math.sin(a) * g * (1 - w) + back[1] * w) / L];
     };
-    return Object.assign(r, { id, at, rest: time(i), node: i, pos: u => { const p = pos(u); return [p[0] / W, p[1] / L]; }, ball });
+    return Object.assign(r, { id, at, rest: time(i), node: i, side, pos: u => { const p = pos(u); return [p[0] / W, p[1] / L]; }, ball });
   }
   // המסלול הכתוב, בלי לרוץ מהר יותר מבן אדם: קטע שכתוב מהר מדי נפרס על יותר זמן
   script(id, d, s, out, isTimeout) {
@@ -446,6 +454,7 @@ export const swapLR = s => String(s).replace(/(^|[\s(\u05BE"'\u05F4])([הלבמ�
 export function mirror(sc) {
   const m = structuredClone(sc), flip = tr => tr.forEach(p => { p[1] = 1 - p[1]; });
   const all = o => Object.values(o?.tracks || {}).forEach(flip);
+  for (const o of m.options) for (const g of [o.outcome?.goal, o.outcome?.shot]) if (g) g.dir = -g.dir;   // השוער קופץ לצד של הבעיטה
   m.entities.forEach(e => flip(e.track)); m.options.forEach(o => all(o.outcome)); all(m.timeoutOutcome);
   // ימין ושמאל של מעבר שחקן מתחלפים, והמקומות שרצים אליהם מתהפכים
   const LRm = id => id === 'beatL' ? 'beatR' : id === 'beatR' ? 'beatL' : id, keys = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [LRm(k), v]));
@@ -499,7 +508,7 @@ export function ballEvents(play, d, out, isTimeout) {
   for (let i = 1; i < tr.length; i++) {
     const id = who[i], s = held.id && i === held.node ? held.at : Math.max(0, tr[i][0] - skip), n = tr[i + 1], last = ev.at(-1); if (!id) continue;
     const far = n ? meters(tr[i].slice(1), n.slice(1)) : 0;
-    if (far > 9 && who[i + 1] !== id) { ev.push({ at: Math.max(0, s - 200), id, do: 'kick' }); continue; }
+    if (far > 9 && who[i + 1] !== id) { ev.push({ at: Math.max(0, s - 200), id, do: 'kick', look: n.slice(1) }); continue; }
     if (last?.id === id) continue;               // ממשיך לרוץ עם הכדור
     const v = meters(play.after(id, d, Math.max(0, s - 300), out, isTimeout), play.after(id, d, s, out, isTimeout)) / .3;
     ev.push({ at: Math.max(0, s - 200), id, do: play.away.includes(id) && v > 3.2 && far < 3 ? 'tackle' : 'trap' });
